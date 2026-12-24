@@ -4,6 +4,7 @@ import { COLORS, createBuilder } from './builder.js';
 import { createConsole } from './console.js';
 import { createCore, RAIL, WELL } from './core.js';
 import { createEnergy } from './energy.js';
+import { createRepairs } from './repairs.js';
 
 // Room of level 2: a hall with eight walls, a glass dome and the reactor in the middle, and one small room at each side.
 // Inside this file, the middle of the hall is x = 0 and z = 0.
@@ -236,13 +237,15 @@ export function createReactor(scene, colliders, materials, startZ, titles, play)
     if (value === 1) setExitLine(COLORS.green);
   }
 
-  // What each repair does. The game shows it when the player closes the terminal, to see it and hear it.
-  const effects = [
-    { show: core.setLastRod, duration: 1.2, sound: 'rod' },
-    { show: countRods, duration: 2.5 },
-    { show: cool, duration: 4.5, sound: 'cooling' },
-  ].map((effect) => ({ ...effect, progress: 0, isOn: false }));
-  effects[0].show(0);
+  const repairs = createRepairs(
+    [
+      { show: core.setLastRod, duration: 1.2, sound: 'rod' },
+      { show: countRods, duration: 2.5 },
+      { show: cool, duration: 4.5, sound: 'cooling' },
+    ],
+    play,
+  );
+  core.setLastRod(0);
 
   return {
     group,
@@ -251,20 +254,13 @@ export function createReactor(scene, colliders, materials, startZ, titles, play)
       consoles[index].setState(state);
       lines[index]({ broken: COLORS.amber, repaired: COLORS.green }[state]);
     },
-    repair(index) {
-      effects[index].isOn = true;
-    },
+    repair: repairs.start,
     animate: core.animate,
     // What the player hears: louder near the core and rougher when it is hot. Both go from 0 to 1.
     getHum: ({ x, z }) => ({ loudness: 1 / (1 + (Math.hypot(x, z - centerZ) / 5) ** 2), heat }),
     update(seconds) {
       core.spray.update(seconds);
-      for (const effect of effects) {
-        if (!effect.isOn || effect.progress === 1) continue;
-        if (effect.progress === 0 && effect.sound) play(effect.sound);
-        effect.progress = Math.min(1, effect.progress + seconds / effect.duration);
-        effect.show(effect.progress);
-      }
+      repairs.update(seconds);
     },
   };
 }

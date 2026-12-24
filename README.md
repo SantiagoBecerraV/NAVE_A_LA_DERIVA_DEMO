@@ -20,7 +20,7 @@ Repara las tres averías de cada sala, en orden, y cruza la salida antes de qued
 1. **Sala de despertar:** condicionales (`if`, `else`, `&&`).
 2. **Reactor:** arreglos y ciclos (`for`, `while`). La sala es una versión básica.
 
-Para empezar directamente en el nivel 2, abre `http://localhost:5173/?nivel=2`.
+Para empezar directamente en otro nivel, abre `http://localhost:5173/?nivel=2` o `http://localhost:5173/?nivel=3`.
 
 ## Controles
 

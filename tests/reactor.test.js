@@ -2,19 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { coolCorePuzzle } from '../src/puzzles/coolCore.js';
 import { lastRodPuzzle } from '../src/puzzles/lastRod.js';
 import { totalEnergyPuzzle } from '../src/puzzles/totalEnergy.js';
-import { executeCode } from '../src/terminal/executeCode.js';
-import { getFeedback } from '../src/terminal/getFeedback.js';
-
-function solve(puzzle, code) {
-  // A copy, like the one that the worker gets: the player's code can change the array.
-  const argsList = structuredClone(puzzle.cases.map(({ args }) => args));
-  return getFeedback(puzzle, executeCode({ code, functionName: puzzle.functionName, argsList }));
-}
-
-function expectHint(feedback, hint) {
-  expect(feedback.solved).toBe(false);
-  expect(feedback.message).toContain(hint);
-}
+import { expectHint, solve } from './solve.js';
 
 describe('last rod puzzle', () => {
   const withPosition = (position) => lastRodPuzzle.starterCode.replace('rods[0]', `rods[${position}]`);

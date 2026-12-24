@@ -9,7 +9,7 @@ const ERROR_HINTS = {
 };
 
 function describeError({ name, message }) {
-  if (name === 'MissingFunction') return `No encuentro la función ${message}. No cambies su nombre.`;
+  if (name === 'MissingFunction') return `No encuentro la función ${message}. Revisa que exista y que se llame exactamente así.`;
   const hint = ERROR_HINTS[name] ?? 'El código se detuvo por un error.';
   return message ? `${hint}\nDetalle: ${message}` : hint;
 }
