@@ -34,10 +34,8 @@ npm run build
 
 ## Voz de la nave
 
-Las frases de la escena inicial se crean con ElevenLabs y se guardan como archivos en `src/intro/voice`. El juego nunca usa la clave.
+Las cinco frases de la escena inicial se crearon con [ElevenLabs](https://elevenlabs.io) (elevenlabs.io), con el modelo `eleven_v4` y la voz "LUISA - PRESENTADORA NOTICIAS", y están guardadas en `src/intro/voice`. El juego no se conecta a ElevenLabs ni usa claves.
 
-1. Escribe tu clave en el archivo `.env`, en `ELEVENLABS_API_KEY`. Ese archivo no se sube a GitHub.
-2. Ejecuta `npm run voices` para ver las voces de tu cuenta y copia un código en `ELEVENLABS_VOICE_ID`.
-3. Ejecuta `npm run voices` otra vez para crear los audios.
+El sonido de robot, de altavoz y de pasillo se hace con código en `src/intro/speaker.js`.
 
-Sin esos archivos, el juego usa una voz en español del computador.
+Los audios se crearon con el plan gratis: no permite uso comercial y pide mencionar a ElevenLabs en el título al publicarlos.

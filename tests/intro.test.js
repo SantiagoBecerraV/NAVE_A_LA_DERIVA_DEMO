@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DURATION, EVENTS, getMoment } from '../src/intro/timeline.js';
+import { DURATION, EVENTS, LINES, getMoment } from '../src/intro/timeline.js';
 import { START_POSITION } from '../src/world/room.js';
 
 describe('opening scene', () => {
@@ -28,6 +29,10 @@ describe('opening scene', () => {
       if (now > before && now >= after) turnsOn.push(time);
     }
     for (const time of turnsOn) expect(turnsOn.filter((other) => other >= time && other < time + 1).length).toBeLessThan(3);
+  });
+
+  it('has an audio file for every line of the ship', () => {
+    for (const { id } of LINES) expect(existsSync(new URL(`../src/intro/voice/${id}.mp3`, import.meta.url)), id).toBe(true);
   });
 
   it('has every event inside the scene', () => {

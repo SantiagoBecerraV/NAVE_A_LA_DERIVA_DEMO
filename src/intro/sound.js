@@ -1,4 +1,6 @@
 // The voice of the ship comes from audio files. The other sounds are made here with code.
+import { createSpeaker, playChime } from './speaker.js';
+
 const voiceFiles = import.meta.glob('./voice/*.mp3', { eager: true, query: '?url', import: 'default' });
 
 export function createSound() {
@@ -6,6 +8,7 @@ export function createSound() {
   let output = null;
   let alarmFilter = null;
   let noise = null;
+  let speaker = null;
   let volume = 1;
   let voice = null;
   const clips = {};
@@ -15,14 +18,12 @@ export function createSound() {
     return { id, data: await (await fetch(url)).arrayBuffer() };
   });
 
-  // The browser gives its list of voices some time after the first request.
-  window.speechSynthesis?.getVoices();
-
   function start() {
     context = new AudioContext();
     output = context.createGain();
     output.gain.value = volume;
     output.connect(context.destination);
+    speaker = createSpeaker(context, output);
     noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const samples = noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -75,25 +76,6 @@ export function createSound() {
     source.stop(context.currentTime + seconds);
   }
 
-  // It sounds like the old speakers of a ship: no low notes, no high notes and a short echo.
-  function playVoice(clip) {
-    voice = context.createBufferSource();
-    voice.buffer = clip;
-    const speaker = createFilter('lowpass', 5200);
-    connect(voice, createFilter('highpass', 260), speaker);
-    const echo = context.createDelay();
-    echo.delayTime.value = 0.11;
-    const echoVolume = context.createGain();
-    echoVolume.gain.value = 0.22;
-    speaker.connect(echo).connect(echoVolume).connect(output);
-  }
-
-  function stopVoice() {
-    voice?.stop();
-    voice = null;
-    window.speechSynthesis?.cancel();
-  }
-
   function playAlarm() {
     const siren = context.createOscillator();
     siren.type = 'sawtooth';
@@ -106,6 +88,7 @@ export function createSound() {
   }
 
   const sounds = {
+    chime: () => playChime(context, speaker),
     engine: () => playNoise('lowpass', 130, 0.4, 2, 20, 16),
     alarm: playAlarm,
     steam() {
@@ -114,7 +97,7 @@ export function createSound() {
       playTone('triangle', 90, 160, 0.3, 1.5);
     },
     impact() {
-      stopVoice();
+      voice?.stop();
       playNoise('lowpass', 420, 1, 0.01, 2.6);
       playTone('sine', 110, 28, 0.65, 1.8);
       playTone('sawtooth', 240, 30, 0.12, 1.6); // the power goes down
@@ -129,13 +112,9 @@ export function createSound() {
   return {
     start,
     play: (name) => sounds[name](),
-    pause() {
-      context?.suspend();
-      window.speechSynthesis?.cancel();
-    },
+    pause: () => context?.suspend(),
     resume: () => context?.resume(),
     stop() {
-      window.speechSynthesis?.cancel();
       if (!context) return;
       output.gain.setValueAtTime(volume, context.currentTime);
       output.gain.linearRampToValueAtTime(0, context.currentTime + 0.4);
@@ -145,19 +124,13 @@ export function createSound() {
       volume = value;
       if (output) output.gain.value = value;
     },
-    say(id, text) {
-      stopVoice();
-      if (clips[id]) playVoice(clips[id]);
-      else sayWithComputer(text);
+    // If a file did not load, the text is on the screen anyway.
+    say(id) {
+      if (!clips[id]) return;
+      voice = context.createBufferSource();
+      voice.buffer = clips[id];
+      voice.connect(speaker);
+      voice.start();
     },
   };
-
-  // Without audio files, it uses a Spanish voice of this computer. The text is always on the screen too.
-  function sayWithComputer(text) {
-    const spanish = window.speechSynthesis?.getVoices().find(({ lang, localService }) => localService && lang.startsWith('es'));
-    if (!spanish || volume === 0) return;
-    const speech = new SpeechSynthesisUtterance(text);
-    Object.assign(speech, { voice: spanish, lang: spanish.lang, volume, pitch: 0.7, rate: 1.05 });
-    window.speechSynthesis.speak(speech);
-  }
 }

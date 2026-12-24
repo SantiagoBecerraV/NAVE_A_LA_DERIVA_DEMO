@@ -53,8 +53,8 @@ export function createIntro({ scene, camera, canvas, room, sound }) {
     element.hidden = true;
   }
 
-  function run({ name, id, text }) {
-    if (name === 'voice') sound.say(id, text);
+  function run({ name, id }) {
+    if (name === 'voice') sound.say(id);
     else sound.play(name);
     if (name === 'alarm') room.setAlarm(true);
     if (name === 'impact') breakShip();
