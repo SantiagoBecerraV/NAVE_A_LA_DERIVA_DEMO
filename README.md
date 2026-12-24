@@ -15,7 +15,7 @@ Abre la dirección que aparece en la terminal, normalmente `http://localhost:517
 
 ## Objetivo
 
-Repara la puerta antes de quedarte sin oxígeno. El oxígeno dura cinco minutos y cada reparación fallida cuesta un 10 %.
+Repara la puerta antes de quedarte sin oxígeno. El oxígeno dura 3, 2 o 1 minutos según la dificultad, y cada reparación fallida cuesta un 10 %.
 
 ## Controles
 

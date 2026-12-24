@@ -21,6 +21,12 @@
       <p>Despiertas solo en una nave dañada. Repara la puerta antes de quedarte sin oxígeno.</p>
       <p>El oxígeno baja con el tiempo y con cada reparación fallida.</p>
       <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para caminar, mouse para mirar, <kbd>E</kbd> para usar terminales, <kbd>Esc</kbd> para pausar.</p>
+      <fieldset id="difficulty">
+        <legend>Dificultad: cuánto dura el oxígeno</legend>
+        <label><input type="radio" name="difficulty" value="easy" autocomplete="off" /> Fácil (3 min)</label>
+        <label><input type="radio" name="difficulty" value="normal" autocomplete="off" checked /> Normal (2 min)</label>
+        <label><input type="radio" name="difficulty" value="hard" autocomplete="off" /> Difícil (1 min)</label>
+      </fieldset>
       <label>
         Sensibilidad del mouse
         <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="1" autocomplete="off" />

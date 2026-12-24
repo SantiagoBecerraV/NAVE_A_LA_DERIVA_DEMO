@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { breathe, createGame, FAILURE_COST, failRepair } from './game/game.js';
+import { breathe, createGame, DIFFICULTIES, FAILURE_COST, failRepair, getTimeLeft } from './game/game.js';
 import { doorPuzzle } from './puzzles/door.js';
 import { createTerminal } from './terminal/terminal.js';
 import { createPlayer } from './world/player.js';
@@ -10,6 +10,7 @@ const menu = document.querySelector('#menu');
 const startButton = document.querySelector('#start');
 const sensitivity = document.querySelector('#sensitivity');
 const sensitivityValue = document.querySelector('#sensitivity-value');
+const difficulty = document.querySelector('#difficulty');
 const message = document.querySelector('#message');
 const crosshair = document.querySelector('#crosshair');
 const prompt = document.querySelector('#prompt');
@@ -78,7 +79,14 @@ function applySensitivity() {
 sensitivity.addEventListener('input', applySensitivity);
 applySensitivity();
 
+function applyDifficulty() {
+  game.tankSeconds = DIFFICULTIES[difficulty.querySelector(':checked').value];
+}
+difficulty.addEventListener('change', applyDifficulty);
+applyDifficulty();
+
 player.controls.addEventListener('lock', () => {
+  difficulty.hidden = true; // It cannot change during the game.
   message.textContent = '';
   menu.hidden = true;
   crosshair.hidden = false;
@@ -105,16 +113,16 @@ document.addEventListener('pointerlockerror', () => {
   message.textContent = 'El navegador no pudo capturar el mouse. Espera un segundo y vuelve a intentarlo. Si sigue igual, abre el juego en Chrome o Edge.';
 });
 
-let shownOxygen = null;
+let shownOxygen = '';
 
 function showOxygen() {
   // Rounded up, so it shows 0 only when the game is lost.
-  const oxygen = Math.ceil(game.oxygen);
-  if (oxygen === shownOxygen) return;
-  shownOxygen = oxygen;
+  const text = `${Math.ceil(game.oxygen)} % · ${getTimeLeft(game)}`;
+  if (text === shownOxygen) return;
+  shownOxygen = text;
   for (const display of oxygenDisplays) {
-    display.querySelector('meter').value = oxygen;
-    display.querySelector('span').textContent = `${oxygen} %`;
+    display.querySelector('meter').value = game.oxygen;
+    display.querySelector('span').textContent = text;
   }
 }
 
@@ -130,7 +138,9 @@ function endGame(title, text) {
 // Reloading the page puts the ship, the code and the oxygen back to the start.
 ending.addEventListener('close', () => location.reload());
 
-function update(seconds) {
+function update(elapsed) {
+  // The limit avoids a big jump through a wall after a slow frame.
+  const seconds = Math.min(elapsed, 0.05);
   const isPlaying = player.controls.isLocked;
 
   // The ship stops while the game is paused or a terminal is open.
@@ -141,22 +151,23 @@ function update(seconds) {
   }
 
   // Reading a terminal uses oxygen too, but not while another window has the focus.
-  if (isPlaying || (terminalIsOpen && document.hasFocus())) breathe(game, seconds);
+  // It uses real time, so it goes down at the same speed on slow computers.
+  if (isPlaying || (terminalIsOpen && document.hasFocus())) breathe(game, elapsed);
   showOxygen();
 
   if (game.status === 'lost') {
     endGame('Te quedaste sin oxígeno', 'La puerta sigue bloqueada. Lee la pista de cada error antes de volver a ejecutar.');
   } else if (door.isOpen()) {
     game.status = 'won';
-    endGame('¡Lo lograste!', `Reparaste la puerta y te queda ${shownOxygen} % de oxígeno.`);
+    endGame('¡Lo lograste!', `Reparaste la puerta y te queda ${Math.ceil(game.oxygen)} % de oxígeno.`);
   }
 }
 
 let lastTime = performance.now();
 renderer.setAnimationLoop((time) => {
-  // The limit avoids a big jump through a wall after a slow frame.
-  const seconds = Math.min(Math.max(time - lastTime, 0) / 1000, 0.05);
+  // At most one second, for example after the tab was hidden.
+  const elapsed = Math.min(Math.max(time - lastTime, 0) / 1000, 1);
   lastTime = time;
-  if (!ending.open) update(seconds);
+  if (!ending.open) update(elapsed);
   renderer.render(scene, camera);
 });

@@ -1,11 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { breathe, createGame, failRepair } from '../src/game/game.js';
+import { breathe, createGame, DIFFICULTIES, failRepair, getTimeLeft } from '../src/game/game.js';
 
 describe('oxygen', () => {
   it('goes down with time', () => {
     const game = createGame();
-    breathe(game, 30);
+    breathe(game, 12);
     expect(game).toMatchObject({ oxygen: 90, status: 'playing' });
+  });
+
+  it.each(Object.entries(DIFFICULTIES))('lasts exactly its time on %s', (_, seconds) => {
+    const game = { ...createGame(), tankSeconds: seconds };
+    breathe(game, seconds - 1);
+    expect(game.status).toBe('playing');
+    breathe(game, 1.01);
+    expect(game.status).toBe('lost');
+  });
+
+  it('goes down faster on harder difficulties', () => {
+    expect(DIFFICULTIES.easy).toBeGreaterThan(DIFFICULTIES.normal);
+    expect(DIFFICULTIES.normal).toBeGreaterThan(DIFFICULTIES.hard);
+  });
+
+  it('shows the time left as minutes and seconds', () => {
+    const game = createGame();
+    expect(getTimeLeft(game)).toBe('2:00');
+    breathe(game, 55);
+    expect(getTimeLeft(game)).toBe('1:05');
   });
 
   it('goes down with every failed repair', () => {
