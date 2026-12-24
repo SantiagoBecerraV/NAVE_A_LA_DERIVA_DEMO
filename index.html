@@ -15,17 +15,19 @@
       <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
       <span>100 %</span>
     </div>
-    <p id="prompt" hidden>Pulsa <kbd>E</kbd> para usar la terminal</p>
+    <p id="objective"></p>
+    <p id="prompt" class="notice" hidden>Pulsa <kbd>E</kbd> para usar la terminal</p>
+    <p id="no-power" class="notice" hidden>Sin energía. Repara antes la avería que indica tu objetivo.</p>
     <main id="menu">
       <h1>Nave a la deriva</h1>
-      <p>Despiertas solo en una nave dañada. Repara la puerta antes de quedarte sin oxígeno.</p>
+      <p>Despiertas solo en una nave dañada. Repara las tres averías y sal de la sala antes de quedarte sin oxígeno.</p>
       <p>El oxígeno baja con el tiempo y con cada reparación fallida.</p>
       <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para caminar, mouse para mirar, <kbd>E</kbd> para usar terminales, <kbd>Esc</kbd> para pausar.</p>
       <fieldset id="difficulty">
         <legend>Dificultad: cuánto dura el oxígeno</legend>
-        <label><input type="radio" name="difficulty" value="easy" autocomplete="off" /> Fácil (3 min)</label>
-        <label><input type="radio" name="difficulty" value="normal" autocomplete="off" checked /> Normal (2 min)</label>
-        <label><input type="radio" name="difficulty" value="hard" autocomplete="off" /> Difícil (1 min)</label>
+        <label><input type="radio" name="difficulty" value="easy" autocomplete="off" /> Fácil (8 min)</label>
+        <label><input type="radio" name="difficulty" value="normal" autocomplete="off" checked /> Normal (5 min)</label>
+        <label><input type="radio" name="difficulty" value="hard" autocomplete="off" /> Difícil (3 min)</label>
       </fieldset>
       <label>
         Sensibilidad del mouse
@@ -42,7 +44,10 @@
         <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
         <span>100 %</span>
       </div>
-      <div id="terminal-instructions"></div>
+      <div id="terminal-help">
+        <div id="terminal-instructions"></div>
+        <pre id="terminal-example"></pre>
+      </div>
       <div id="editor"></div>
       <p id="output" role="status"></p>
       <div id="terminal-buttons">

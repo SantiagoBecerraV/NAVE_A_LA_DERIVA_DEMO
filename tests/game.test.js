@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { breathe, createGame, DIFFICULTIES, failRepair, getTimeLeft } from '../src/game/game.js';
+import { breathe, createGame, DIFFICULTIES, failRepair, getTimeLeft, TOTAL_REPAIRS } from '../src/game/game.js';
 
 describe('oxygen', () => {
   it('goes down with time', () => {
     const game = createGame();
-    breathe(game, 12);
+    breathe(game, 30);
     expect(game).toMatchObject({ oxygen: 90, status: 'playing' });
   });
 
@@ -23,9 +23,9 @@ describe('oxygen', () => {
 
   it('shows the time left as minutes and seconds', () => {
     const game = createGame();
-    expect(getTimeLeft(game)).toBe('2:00');
-    breathe(game, 55);
-    expect(getTimeLeft(game)).toBe('1:05');
+    expect(getTimeLeft(game)).toBe('5:00');
+    breathe(game, 225);
+    expect(getTimeLeft(game)).toBe('1:15');
   });
 
   it('goes down with every failed repair', () => {
@@ -48,11 +48,15 @@ describe('oxygen', () => {
     expect(game.status).toBe('lost');
   });
 
-  it('stops going down once the door is repaired', () => {
+  it('stops going down only after the last repair', () => {
     const game = createGame();
-    game.doorRepaired = true;
+    game.repairs = TOTAL_REPAIRS - 1;
+    failRepair(game);
+    expect(game.oxygen).toBe(90);
+
+    game.repairs = TOTAL_REPAIRS;
     breathe(game, 1000);
     failRepair(game);
-    expect(game).toMatchObject({ oxygen: 100, status: 'playing' });
+    expect(game).toMatchObject({ oxygen: 90, status: 'playing' });
   });
 });

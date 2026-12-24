@@ -15,7 +15,7 @@ Abre la dirección que aparece en la terminal, normalmente `http://localhost:517
 
 ## Objetivo
 
-Repara la puerta antes de quedarte sin oxígeno. El oxígeno dura 3, 2 o 1 minutos según la dificultad, y cada reparación fallida cuesta un 10 %.
+Nivel 1, sala de despertar: repara las luces, la alarma y la puerta, en ese orden, y sal de la sala antes de quedarte sin oxígeno. El oxígeno dura 8, 5 o 3 minutos según la dificultad, y cada reparación fallida cuesta un 10 %.
 
 ## Controles
 

@@ -1,15 +1,16 @@
 // Rules of the game only: no 3D and no HTML, so they are easy to test.
 
 // Seconds that a full tank lasts.
-export const DIFFICULTIES = { easy: 180, normal: 120, hard: 60 };
+export const DIFFICULTIES = { easy: 480, normal: 300, hard: 180 };
 export const FAILURE_COST = 10; // percent
+export const TOTAL_REPAIRS = 3;
 
 export function createGame() {
-  return { oxygen: 100, tankSeconds: DIFFICULTIES.normal, doorRepaired: false, status: 'playing' };
+  return { oxygen: 100, tankSeconds: DIFFICULTIES.normal, repairs: 0, status: 'playing' };
 }
 
 function loseOxygen(game, amount) {
-  if (game.status !== 'playing' || game.doorRepaired) return;
+  if (game.status !== 'playing' || game.repairs === TOTAL_REPAIRS) return;
   game.oxygen = Math.max(0, game.oxygen - amount);
   if (game.oxygen === 0) game.status = 'lost';
 }

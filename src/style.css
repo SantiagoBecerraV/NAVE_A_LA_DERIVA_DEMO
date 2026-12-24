@@ -101,7 +101,17 @@ kbd {
   pointer-events: none;
 }
 
-#prompt {
+#objective {
+  position: fixed;
+  top: 4rem;
+  left: 1rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  background: rgb(5 8 13 / 80%);
+}
+
+.notice {
   position: fixed;
   top: 60%;
   left: 50%;
@@ -175,14 +185,32 @@ kbd {
   margin: 0.5rem 0;
 }
 
+#terminal-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0 1.5rem;
+}
+
+#terminal-instructions {
+  flex: 1 1 22rem;
+}
+
+#terminal-example {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #35d0ba;
+  background: #131c26;
+}
+
 #editor {
-  height: min(260px, 40vh);
-  margin-top: 1rem;
+  height: min(230px, 30vh);
+  margin-top: 0.75rem;
 }
 
 #output {
   min-height: 4.5em;
-  margin: 1rem 0;
+  margin: 0.75rem 0 0.25rem;
   line-height: 1.5;
   white-space: pre-line;
 }
@@ -195,7 +223,13 @@ kbd {
   color: #5fe08a;
 }
 
+/* Always visible, even when the window is too short for the whole terminal. */
 #terminal-buttons {
+  position: sticky;
+  bottom: -1.25rem;
+  margin-bottom: -1.25rem;
+  padding: 0.5rem 0 1.25rem;
+  background: #0d131b;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;

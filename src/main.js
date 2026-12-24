@@ -1,9 +1,19 @@
 import * as THREE from 'three';
-import { breathe, createGame, DIFFICULTIES, FAILURE_COST, failRepair, getTimeLeft } from './game/game.js';
+import {
+  breathe,
+  createGame,
+  DIFFICULTIES,
+  FAILURE_COST,
+  failRepair,
+  getTimeLeft,
+  TOTAL_REPAIRS,
+} from './game/game.js';
+import { alarmPuzzle } from './puzzles/alarm.js';
 import { doorPuzzle } from './puzzles/door.js';
+import { lightsPuzzle } from './puzzles/lights.js';
 import { createTerminal } from './terminal/terminal.js';
 import { createPlayer } from './world/player.js';
-import { createRoom, START_POSITION, TERMINAL_POSITION } from './world/room.js';
+import { createRoom, EXIT_Z, START_POSITION, TERMINAL_POSITIONS } from './world/room.js';
 
 const canvas = document.querySelector('#scene');
 const menu = document.querySelector('#menu');
@@ -14,6 +24,8 @@ const difficulty = document.querySelector('#difficulty');
 const message = document.querySelector('#message');
 const crosshair = document.querySelector('#crosshair');
 const prompt = document.querySelector('#prompt');
+const noPower = document.querySelector('#no-power');
+const objective = document.querySelector('#objective');
 const oxygenDisplays = document.querySelectorAll('.oxygen');
 const ending = document.querySelector('#ending');
 
@@ -31,20 +43,42 @@ function createRenderer() {
 const renderer = createRenderer();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 50);
-const { colliders, door } = createRoom(scene);
-const player = createPlayer(camera, canvas, START_POSITION, colliders);
+const room = createRoom(scene);
+const player = createPlayer(camera, canvas, START_POSITION, room.colliders);
+
+// Same order as TERMINAL_POSITIONS. Each repair gives power to the next terminal.
+const repairs = [
+  { puzzle: lightsPuzzle, react: room.turnOnLights },
+  { puzzle: alarmPuzzle, react: room.calmAlarm },
+  { puzzle: doorPuzzle, react: room.door.open },
+];
 
 const game = createGame();
 let terminalIsOpen = false;
-const terminal = createTerminal(doorPuzzle, {
-  onSolved() {
-    if (game.status !== 'playing') return;
-    game.doorRepaired = true;
-    door.open();
+
+function isRepaired(puzzle) {
+  return repairs.findIndex((repair) => repair.puzzle === puzzle) < game.repairs;
+}
+
+function startNextRepair() {
+  const next = repairs[game.repairs];
+  if (next) room.powerTerminal(game.repairs);
+  objective.textContent = next
+    ? `Avería ${game.repairs + 1} de ${TOTAL_REPAIRS}: ${next.puzzle.title}`
+    : 'Todo reparado: cruza la puerta';
+}
+startNextRepair();
+
+const terminal = createTerminal({
+  onSolved(puzzle) {
+    if (game.status !== 'playing' || isRepaired(puzzle)) return;
+    repairs[game.repairs].react();
+    game.repairs += 1;
+    startNextRepair();
   },
   // Returns the text that explains the consequence.
-  onFailed() {
-    if (game.doorRepaired) return '';
+  onFailed(puzzle) {
+    if (isRepaired(puzzle)) return '';
     failRepair(game);
     return `\nPierdes ${FAILURE_COST} % de oxígeno.`;
   },
@@ -96,15 +130,23 @@ player.controls.addEventListener('unlock', () => {
   menu.hidden = terminalIsOpen || game.status !== 'playing';
   crosshair.hidden = true;
   prompt.hidden = true;
+  noPower.hidden = true;
   startButton.textContent = 'Continuar';
 });
 
+// The index of the terminal in front of the player, or -1.
+function findTerminal() {
+  return TERMINAL_POSITIONS.findIndex(player.canUse);
+}
+
 // On keyup, so the letter "e" is not typed into the editor.
 document.addEventListener('keyup', (event) => {
-  if (event.code !== 'KeyE' || !player.controls.isLocked || !player.canUse(TERMINAL_POSITION)) return;
+  if (event.code !== 'KeyE' || !player.controls.isLocked) return;
+  const index = findTerminal();
+  if (index === -1 || index > game.repairs) return;
   terminalIsOpen = true;
   player.controls.unlock();
-  terminal.open();
+  terminal.open(repairs[index].puzzle);
 });
 
 // Browsers block a new capture for about a second after Esc.
@@ -146,8 +188,10 @@ function update(elapsed) {
   // The ship stops while the game is paused or a terminal is open.
   if (isPlaying) {
     player.update(seconds);
-    door.update(seconds);
-    prompt.hidden = !player.canUse(TERMINAL_POSITION);
+    room.door.update(seconds);
+    const index = findTerminal();
+    prompt.hidden = index === -1 || index > game.repairs;
+    noPower.hidden = index <= game.repairs;
   }
 
   // Reading a terminal uses oxygen too, but not while another window has the focus.
@@ -156,10 +200,10 @@ function update(elapsed) {
   showOxygen();
 
   if (game.status === 'lost') {
-    endGame('Te quedaste sin oxígeno', 'La puerta sigue bloqueada. Lee la pista de cada error antes de volver a ejecutar.');
-  } else if (door.isOpen()) {
+    endGame('Te quedaste sin oxígeno', `Averías reparadas: ${game.repairs} de ${TOTAL_REPAIRS}. Lee la pista de cada error antes de volver a ejecutar.`);
+  } else if (camera.position.z < EXIT_Z) {
     game.status = 'won';
-    endGame('¡Lo lograste!', `Reparaste la puerta y te queda ${Math.ceil(game.oxygen)} % de oxígeno.`);
+    endGame('¡Nivel 1 completado!', `Reparaste las tres averías y te queda ${Math.ceil(game.oxygen)} % de oxígeno.`);
   }
 }
 

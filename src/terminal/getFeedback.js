@@ -14,6 +14,11 @@ function describeError({ name, message }) {
   return message ? `${hint}\nDetalle: ${message}` : hint;
 }
 
+// Shows texts with quotes, as they are written in the code.
+function formatValue(value) {
+  return typeof value === 'string' ? `"${value}"` : String(value);
+}
+
 // Turns the result of the code into a message for the player.
 export function getFeedback(puzzle, result) {
   if (result.error) return { solved: false, message: describeError(result.error) };
@@ -24,6 +29,6 @@ export function getFeedback(puzzle, result) {
   const { args, expected, hint } = puzzle.cases[index];
   return {
     solved: false,
-    message: `Probé ${puzzle.functionName}(${args.join(', ')}): esperaba ${expected} y recibí ${result.values[index]}.\nPista: ${hint}`,
+    message: `Probé ${puzzle.functionName}(${args.join(', ')}): esperaba ${formatValue(expected)} y recibí ${formatValue(result.values[index])}.\nPista: ${hint}`,
   };
 }

@@ -8,11 +8,25 @@ const DOOR_WIDTH = 2;
 const DOOR_HEIGHT = 2.4;
 const HALLWAY = 3;
 const DOOR_SECONDS = 1.5;
+const RED = 0xff3b30;
+const GREEN = 0x34c759;
 
 export const START_POSITION = { x: 0, z: 4 };
-export const TERMINAL_POSITION = { x: 2.5, z: -5.4 };
+// In the order the player repairs them: lights, alarm and door.
+export const TERMINAL_POSITIONS = [
+  { x: -1.8, z: 1 },
+  { x: -2.5, z: -5.4 },
+  { x: 2.5, z: -5.4 },
+];
+// Past this point the player has left the room through the door.
+export const EXIT_Z = -DEPTH / 2 - WALL - HALLWAY / 2;
 
-// Builds the room. Returns the door and the boxes the player cannot walk through.
+function setLightColor(light, color) {
+  light.mesh.material.color.set(color);
+  light.mesh.material.emissive.set(color);
+}
+
+// Builds the room. Returns the boxes the player cannot walk through and the parts that react to repairs.
 export function createRoom(scene) {
   const colliders = [];
 
@@ -70,7 +84,7 @@ export function createRoom(scene) {
   });
 
   // Hallway behind the door
-  const hallwayZ = -DEPTH / 2 - WALL - HALLWAY / 2;
+  const hallwayZ = EXIT_Z;
   const floorDepth = HALLWAY + WALL;
   const floorZ = hallwayZ + WALL / 2;
   const hallwayWallX = DOOR_WIDTH / 2 + WALL / 2;
@@ -95,7 +109,7 @@ export function createRoom(scene) {
   const light = addBox({
     size: [DOOR_WIDTH, 0.1, 0.1],
     position: [0, 2.6, -5.95],
-    color: 0xff3b30,
+    color: RED,
     solid: false,
     glow: 1,
   });
@@ -105,8 +119,7 @@ export function createRoom(scene) {
     isOpen: () => panel.mesh.position.x === DOOR_WIDTH,
     open() {
       isOpening = true;
-      light.mesh.material.color.set(0x34c759);
-      light.mesh.material.emissive.set(0x34c759);
+      setLightColor(light, GREEN);
     },
     update(seconds) {
       if (!isOpening || door.isOpen()) return;
@@ -117,19 +130,46 @@ export function createRoom(scene) {
     },
   };
 
-  // Terminal next to the door
-  const { x, z } = TERMINAL_POSITION;
-  addBox({ size: [0.9, 1.1, 0.6], position: [x, 0.55, z], color: 0x26313d });
-  addBox({ size: [0.8, 0.5, 0.08], position: [x, 1.4, z], color: 0x35d0ba, solid: false, glow: 0.6 });
+  // Terminals. A screen without power is dark.
+  const screens = TERMINAL_POSITIONS.map(({ x, z }) => {
+    addBox({ size: [0.9, 1.1, 0.6], position: [x, 0.55, z], color: 0x26313d });
+    return addBox({ size: [0.8, 0.5, 0.08], position: [x, 1.4, z], color: 0x10181f, solid: false, glow: 0.6 });
+  });
+
+  // Alarm light above its terminal
+  const alarm = addBox({
+    size: [0.6, 0.3, 0.2],
+    position: [TERMINAL_POSITIONS[1].x, 2.5, -5.9],
+    color: RED,
+    solid: false,
+    glow: 1,
+  });
+  const alarmGlow = new THREE.PointLight(RED, 8);
+  alarmGlow.position.set(TERMINAL_POSITIONS[1].x, 2.5, -5.4);
+  scene.add(alarmGlow);
 
   // Crates
   addBox({ size: [1.2, 1.2, 1.2], position: [-3.5, 0.6, -1], color: 0x8a7550 });
   addBox({ size: [1, 1, 1], position: [3.8, 0.5, 2], color: 0x8a7550 });
 
-  scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x2a2f38, 1.8));
-  const lamp = new THREE.PointLight(0xffffff, 30);
+  // The room starts almost dark, but the player can still see the walls.
+  const ambient = new THREE.HemisphereLight(0xcfe3ff, 0x2a2f38, 0.35);
+  scene.add(ambient);
+  const lamp = new THREE.PointLight(0xffffff, 0);
   lamp.position.set(0, HEIGHT - 0.4, 0);
   scene.add(lamp);
 
-  return { colliders, door };
+  return {
+    colliders,
+    door,
+    powerTerminal: (index) => setLightColor(screens[index], 0x35d0ba),
+    turnOnLights() {
+      ambient.intensity = 1.8;
+      lamp.intensity = 30;
+    },
+    calmAlarm() {
+      setLightColor(alarm, GREEN);
+      alarmGlow.color.set(GREEN);
+    },
+  };
 }

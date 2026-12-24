@@ -11,16 +11,29 @@ import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
-export function createEditor(container, code) {
-  return editor.create(container, {
-    value: code,
-    language: 'javascript',
+export function createEditor(container) {
+  const codeEditor = editor.create(container, {
+    model: null,
     theme: 'vs-dark',
     ariaLabel: 'Editor de código. Pulsa Control + M para salir con el tabulador.',
     automaticLayout: true,
     fontSize: 16,
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
-    tabSize: 2,
   });
+  // One model (text and undo history) per puzzle, so each terminal keeps its code.
+  const models = new Map();
+
+  return {
+    focus: () => codeEditor.focus(),
+    getCode: () => codeEditor.getValue(),
+    showPuzzle(puzzle) {
+      if (!models.has(puzzle)) {
+        const model = editor.createModel(puzzle.starterCode, 'javascript');
+        model.updateOptions({ tabSize: 2 });
+        models.set(puzzle, model);
+      }
+      codeEditor.setModel(models.get(puzzle));
+    },
+  };
 }
