@@ -42,8 +42,7 @@ body {
   text-align: left;
 }
 
-#menu button {
-  margin-top: 1rem;
+button {
   padding: 0.75rem 1.5rem;
   border: 0;
   border-radius: 4px;
@@ -54,9 +53,18 @@ body {
   cursor: pointer;
 }
 
-#menu button:focus-visible {
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
+}
+
+#start {
+  margin-top: 1rem;
 }
 
 #message {
@@ -80,4 +88,71 @@ kbd {
   background: #fff;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+#prompt {
+  position: fixed;
+  top: 60%;
+  left: 50%;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  background: rgb(5 8 13 / 80%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#terminal {
+  box-sizing: border-box;
+  width: min(900px, 94vw);
+  max-height: 94vh;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #35d0ba;
+  border-radius: 6px;
+  background: #0d131b;
+  color: inherit;
+}
+
+#terminal::backdrop {
+  background: rgb(5 8 13 / 70%);
+}
+
+#terminal h2 {
+  margin: 0;
+  color: #35d0ba;
+}
+
+#terminal-instructions p {
+  margin: 0.5rem 0;
+}
+
+#editor {
+  height: min(260px, 40vh);
+  margin-top: 1rem;
+}
+
+#output {
+  min-height: 4.5em;
+  margin: 1rem 0;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+#output[data-status='error'] {
+  color: #ffb454;
+}
+
+#output[data-status='success'] {
+  color: #5fe08a;
+}
+
+#terminal-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+#close-terminal {
+  background: #2b3846;
+  color: #e6edf3;
 }

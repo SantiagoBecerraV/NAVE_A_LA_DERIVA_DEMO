@@ -10,10 +10,11 @@
   <body>
     <canvas id="scene"></canvas>
     <div id="crosshair" hidden></div>
+    <p id="prompt" hidden>Pulsa <kbd>E</kbd> para usar la terminal</p>
     <main id="menu">
       <h1>Nave a la deriva</h1>
       <p>Despiertas solo en una nave dañada.</p>
-      <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para caminar, mouse para mirar, <kbd>Esc</kbd> para pausar.</p>
+      <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para caminar, mouse para mirar, <kbd>E</kbd> para usar terminales, <kbd>Esc</kbd> para pausar.</p>
       <label>
         Sensibilidad del mouse
         <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="1" autocomplete="off" />
@@ -22,6 +23,16 @@
       <button id="start" type="button">Entrar a la nave</button>
       <p id="message" role="alert"></p>
     </main>
+    <dialog id="terminal" aria-labelledby="terminal-title">
+      <h2 id="terminal-title"></h2>
+      <div id="terminal-instructions"></div>
+      <div id="editor"></div>
+      <p id="output" role="status"></p>
+      <div id="terminal-buttons">
+        <button id="run" type="button">Ejecutar código</button>
+        <button id="close-terminal" type="button">Volver a la nave</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

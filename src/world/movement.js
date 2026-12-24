@@ -17,6 +17,15 @@ export function getWalkDirection(keys, yaw) {
   };
 }
 
+// True when the player is close to the target and looking towards it.
+export function canUse(position, yaw, target) {
+  const x = target.x - position.x;
+  const z = target.z - position.z;
+  const distance = Math.hypot(x, z);
+  const facing = (-Math.sin(yaw) * x - Math.cos(yaw) * z) / distance; // 1 = straight ahead
+  return distance < 2 && facing > 0.7;
+}
+
 function touchesBox(x, z, box) {
   return (
     x > box.minX - PLAYER_RADIUS &&

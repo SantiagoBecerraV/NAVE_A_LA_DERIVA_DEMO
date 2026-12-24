@@ -4,10 +4,15 @@ const WIDTH = 10;
 const DEPTH = 12;
 const HEIGHT = 3.2;
 const WALL = 0.3;
+const DOOR_WIDTH = 2;
+const DOOR_HEIGHT = 2.4;
+const HALLWAY = 3;
+const DOOR_SECONDS = 1.5;
 
 export const START_POSITION = { x: 0, z: 4 };
+export const TERMINAL_POSITION = { x: 2.5, z: -5.4 };
 
-// Builds the room and returns the boxes the player cannot walk through.
+// Builds the room. Returns the door and the boxes the player cannot walk through.
 export function createRoom(scene) {
   const colliders = [];
 
@@ -26,14 +31,14 @@ export function createRoom(scene) {
     mesh.position.set(x, y, z);
     scene.add(mesh);
 
-    if (solid) {
-      colliders.push({
-        minX: x - width / 2,
-        maxX: x + width / 2,
-        minZ: z - depth / 2,
-        maxZ: z + depth / 2,
-      });
-    }
+    const box = {
+      minX: x - width / 2,
+      maxX: x + width / 2,
+      minZ: z - depth / 2,
+      maxZ: z + depth / 2,
+    };
+    if (solid) colliders.push(box);
+    return { mesh, box };
   }
 
   // Floor and ceiling
@@ -47,18 +52,74 @@ export function createRoom(scene) {
   // Walls
   const wallX = WIDTH / 2 + WALL / 2;
   const wallZ = DEPTH / 2 + WALL / 2;
-  addBox({ size: [WIDTH, HEIGHT, WALL], position: [0, HEIGHT / 2, -wallZ], color: 0x5c6f82 });
   addBox({ size: [WIDTH, HEIGHT, WALL], position: [0, HEIGHT / 2, wallZ], color: 0x5c6f82 });
   addBox({ size: [WALL, HEIGHT, DEPTH], position: [-wallX, HEIGHT / 2, 0], color: 0x4d5f71 });
   addBox({ size: [WALL, HEIGHT, DEPTH], position: [wallX, HEIGHT / 2, 0], color: 0x4d5f71 });
 
-  // Locked door with a red light
-  addBox({ size: [2, 2.4, 0.2], position: [0, 1.2, -5.9], color: 0x9a5a32 });
-  addBox({ size: [2, 0.1, 0.2], position: [0, 2.6, -5.9], color: 0xff3b30, solid: false, glow: 1 });
+  // Front wall, with a gap for the door
+  const sideWidth = (WIDTH - DOOR_WIDTH) / 2;
+  const sideX = (DOOR_WIDTH + sideWidth) / 2;
+  const topHeight = HEIGHT - DOOR_HEIGHT;
+  addBox({ size: [sideWidth, HEIGHT, WALL], position: [-sideX, HEIGHT / 2, -wallZ], color: 0x5c6f82 });
+  addBox({ size: [sideWidth, HEIGHT, WALL], position: [sideX, HEIGHT / 2, -wallZ], color: 0x5c6f82 });
+  addBox({
+    size: [DOOR_WIDTH, topHeight, WALL],
+    position: [0, HEIGHT - topHeight / 2, -wallZ],
+    color: 0x5c6f82,
+    solid: false,
+  });
+
+  // Hallway behind the door
+  const hallwayZ = -DEPTH / 2 - WALL - HALLWAY / 2;
+  const floorDepth = HALLWAY + WALL;
+  const floorZ = hallwayZ + WALL / 2;
+  const hallwayWallX = DOOR_WIDTH / 2 + WALL / 2;
+  addBox({ size: [DOOR_WIDTH, 0.2, floorDepth], position: [0, -0.1, floorZ], color: 0x3a4654, solid: false });
+  addBox({ size: [DOOR_WIDTH, 0.2, HALLWAY], position: [0, DOOR_HEIGHT + 0.1, hallwayZ], color: 0x2a3440, solid: false });
+  addBox({ size: [WALL, DOOR_HEIGHT, HALLWAY], position: [-hallwayWallX, DOOR_HEIGHT / 2, hallwayZ], color: 0x4d5f71 });
+  addBox({ size: [WALL, DOOR_HEIGHT, HALLWAY], position: [hallwayWallX, DOOR_HEIGHT / 2, hallwayZ], color: 0x4d5f71 });
+  addBox({
+    size: [DOOR_WIDTH, DOOR_HEIGHT, WALL],
+    position: [0, DOOR_HEIGHT / 2, hallwayZ - HALLWAY / 2 - WALL / 2],
+    color: 0x5c6f82,
+  });
+
+  // The door slides into the wall. Its light is red when locked and green when open.
+  const panel = addBox({
+    size: [DOOR_WIDTH, DOOR_HEIGHT, 0.2],
+    position: [0, DOOR_HEIGHT / 2, -wallZ],
+    color: 0x9a5a32,
+  });
+  // Level with the wall, so the player does not get caught in the door frame.
+  panel.box.maxZ = -DEPTH / 2;
+  const light = addBox({
+    size: [DOOR_WIDTH, 0.1, 0.1],
+    position: [0, 2.6, -5.95],
+    color: 0xff3b30,
+    solid: false,
+    glow: 1,
+  });
+  let isOpening = false;
+
+  const door = {
+    open() {
+      isOpening = true;
+      light.mesh.material.color.set(0x34c759);
+      light.mesh.material.emissive.set(0x34c759);
+    },
+    update(seconds) {
+      if (!isOpening || panel.mesh.position.x === DOOR_WIDTH) return;
+      const next = panel.mesh.position.x + (DOOR_WIDTH / DOOR_SECONDS) * seconds;
+      panel.mesh.position.x = Math.min(next, DOOR_WIDTH);
+      // The way is free only when the door is fully open.
+      if (next >= DOOR_WIDTH) colliders.splice(colliders.indexOf(panel.box), 1);
+    },
+  };
 
   // Terminal next to the door
-  addBox({ size: [0.9, 1.1, 0.6], position: [2.5, 0.55, -5.4], color: 0x26313d });
-  addBox({ size: [0.8, 0.5, 0.08], position: [2.5, 1.4, -5.4], color: 0x35d0ba, solid: false, glow: 0.6 });
+  const { x, z } = TERMINAL_POSITION;
+  addBox({ size: [0.9, 1.1, 0.6], position: [x, 0.55, z], color: 0x26313d });
+  addBox({ size: [0.8, 0.5, 0.08], position: [x, 1.4, z], color: 0x35d0ba, solid: false, glow: 0.6 });
 
   // Crates
   addBox({ size: [1.2, 1.2, 1.2], position: [-3.5, 0.6, -1], color: 0x8a7550 });
@@ -69,5 +130,5 @@ export function createRoom(scene) {
   lamp.position.set(0, HEIGHT - 0.4, 0);
   scene.add(lamp);
 
-  return colliders;
+  return { colliders, door };
 }

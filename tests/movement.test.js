@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getWalkDirection, movePlayer, PLAYER_RADIUS } from '../src/world/movement.js';
+import { canUse, getWalkDirection, movePlayer, PLAYER_RADIUS } from '../src/world/movement.js';
 
 describe('getWalkDirection', () => {
   it.each([
@@ -26,6 +26,18 @@ describe('getWalkDirection', () => {
 
   it('stays still when opposite keys are pressed', () => {
     expect(getWalkDirection(new Set(['KeyW', 'KeyS']), 0)).toEqual({ x: 0, z: 0 });
+  });
+});
+
+describe('canUse', () => {
+  const terminal = { x: 0, z: -3 };
+
+  it.each([
+    ['close and in front', { x: 0, z: -1.5 }, 0, true],
+    ['close but looking away', { x: 0, z: -1.5 }, Math.PI, false],
+    ['in front but far', { x: 0, z: 2 }, 0, false],
+  ])('%s', (_, position, yaw, expected) => {
+    expect(canUse(position, yaw, terminal)).toBe(expected);
   });
 });
 

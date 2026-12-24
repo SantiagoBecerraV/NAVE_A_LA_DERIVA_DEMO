@@ -1,0 +1,29 @@
+const ERROR_HINTS = {
+  Timeout:
+    'Tu código tardó demasiado y lo detuve. Puede ser un ciclo infinito: revisa que la condición del ciclo llegue a ser falsa.',
+  SyntaxError: 'JavaScript no entiende el código. Revisa que cada paréntesis, llave y comilla tenga su pareja.',
+  ReferenceError: 'Usas un nombre que no existe. Revisa que esté bien escrito, incluidas las mayúsculas.',
+  TypeError: 'Usas un valor de una forma que no permite, por ejemplo llamar como función a algo que no lo es.',
+  RangeError: 'Un valor se salió del límite. Revisa si una función se llama a sí misma sin parar.',
+  UnreadableValue: 'Tu función devolvió algo que la nave no puede leer. Devuelve un valor simple, como true o false.',
+};
+
+function describeError({ name, message }) {
+  if (name === 'MissingFunction') return `No encuentro la función ${message}. No cambies su nombre.`;
+  const hint = ERROR_HINTS[name] ?? 'El código se detuvo por un error.';
+  return message ? `${hint}\nDetalle: ${message}` : hint;
+}
+
+// Turns the result of the code into a message for the player.
+export function getFeedback(puzzle, result) {
+  if (result.error) return { solved: false, message: describeError(result.error) };
+
+  const index = puzzle.cases.findIndex(({ expected }, i) => result.values[i] !== expected);
+  if (index === -1) return { solved: true, message: puzzle.success };
+
+  const { args, expected, hint } = puzzle.cases[index];
+  return {
+    solved: false,
+    message: `Probé ${puzzle.functionName}(${args.join(', ')}): esperaba ${expected} y recibí ${result.values[index]}.\nPista: ${hint}`,
+  };
+}

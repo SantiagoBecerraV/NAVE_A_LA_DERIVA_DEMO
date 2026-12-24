@@ -17,6 +17,7 @@ Abre la dirección que aparece en la terminal, normalmente `http://localhost:517
 
 - **WASD:** caminar
 - **Mouse:** mirar
+- **E:** usar una terminal cercana
 - **Esc:** pausar y ajustar la sensibilidad del mouse
 
 ## Comprobaciones

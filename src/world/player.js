@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { getWalkDirection, movePlayer } from './movement.js';
+import { canUse, getWalkDirection, movePlayer } from './movement.js';
 
 const EYE_HEIGHT = 1.65;
 const SPEED = 3.5; // meters per second
@@ -37,10 +37,12 @@ export function createPlayer(camera, canvas, start, colliders) {
     controls.pointerSpeed = value;
   }
 
+  function getYaw() {
+    return angles.setFromQuaternion(camera.quaternion).y;
+  }
+
   function update(seconds) {
-    if (!controls.isLocked) return;
-    angles.setFromQuaternion(camera.quaternion);
-    const direction = getWalkDirection(keys, angles.y);
+    const direction = getWalkDirection(keys, getYaw());
     const distance = SPEED * seconds;
     const step = { x: direction.x * distance, z: direction.z * distance };
     const next = movePlayer(camera.position, step, colliders);
@@ -48,5 +50,11 @@ export function createPlayer(camera, canvas, start, colliders) {
     camera.position.z = next.z;
   }
 
-  return { controls, lockMouse, setSensitivity, update };
+  return {
+    controls,
+    lockMouse,
+    setSensitivity,
+    update,
+    canUse: (target) => canUse(camera.position, getYaw(), target),
+  };
 }
