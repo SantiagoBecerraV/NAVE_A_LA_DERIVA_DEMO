@@ -54,7 +54,7 @@ export function createSpeaker(context, output) {
   connect(loudspeaker, createGain(0.7), output);
   const corridor = context.createConvolver();
   corridor.buffer = createCorridorEcho(context);
-  connect(loudspeaker, corridor, createGain(0.9), output);
+  connect(loudspeaker, corridor, createGain(0.4), output);
 
   return input;
 }
