@@ -8,7 +8,9 @@ export function createRepairs(effects, play) {
     start(index) {
       repairs[index].isOn = true;
     },
+    // Returns true if something moved.
     update(seconds, player) {
+      let moved = false;
       for (const repair of repairs) {
         if (!repair.isOn || repair.progress === 1) continue;
         const next = Math.min(1, repair.progress + seconds / repair.duration);
@@ -16,7 +18,9 @@ export function createRepairs(effects, play) {
         if (repair.progress === 0 && repair.sound) play(repair.sound);
         repair.progress = next;
         repair.show(next);
+        moved = true;
       }
+      return moved;
     },
   };
 }

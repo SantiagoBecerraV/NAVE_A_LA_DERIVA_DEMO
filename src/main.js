@@ -4,7 +4,6 @@ import {
   breathe,
   createGame,
   DIFFICULTIES,
-  FAILURE_COST,
   failRepair,
   getTimeLeft,
   getWarningSeconds,
@@ -60,7 +59,7 @@ const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 600);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
-// Nothing that makes a shadow moves, so one drawing is enough.
+// Almost nothing that makes a shadow moves, so they are drawn only when it does.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 // Something for the metal to reflect
@@ -196,7 +195,8 @@ const terminal = createTerminal({
     sound.play('wrong');
     if (isRepaired(puzzle)) return '';
     failRepair(game);
-    return `\nPierdes ${FAILURE_COST} % de oxígeno.`;
+    const { failureCost } = game.difficulty;
+    return failureCost ? `\nPierdes ${failureCost} % de oxígeno.` : '';
   },
   onClose() {
     terminalIsOpen = false;
@@ -240,7 +240,7 @@ volume.addEventListener('input', applyVolume);
 applyVolume();
 
 function applyDifficulty() {
-  game.tankSeconds = DIFFICULTIES[difficulty.querySelector(':checked').value];
+  game.difficulty = DIFFICULTIES[difficulty.querySelector(':checked').value];
 }
 difficulty.addEventListener('change', applyDifficulty);
 applyDifficulty();
@@ -367,7 +367,7 @@ function update(elapsed) {
   // The ship stops while the game is paused or a terminal is open.
   if (isPlaying) {
     player.update(seconds);
-    ship.rooms[level].update?.(seconds, camera.position);
+    if (ship.rooms[level].update?.(seconds, camera.position)) renderer.shadowMap.needsUpdate = true;
     for (const airlock of ship.airlocks) airlock.update(seconds);
     crossAirlock(seconds);
     showEnergy(player.stamina);

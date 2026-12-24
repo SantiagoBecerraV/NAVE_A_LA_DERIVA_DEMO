@@ -18,8 +18,9 @@ describe('oxygen', () => {
     expect(game).toMatchObject({ oxygen: 90, status: 'playing' });
   });
 
-  it.each(Object.entries(DIFFICULTIES))('lasts exactly its time on %s', (_, seconds) => {
-    const game = { ...createGame(), tankSeconds: seconds };
+  it.each(Object.entries(DIFFICULTIES))('lasts exactly its time on %s', (_, difficulty) => {
+    const game = { ...createGame(), difficulty };
+    const { seconds } = difficulty;
     breathe(game, seconds - 1);
     expect(game.status).toBe('playing');
     breathe(game, 1.01);
@@ -27,8 +28,8 @@ describe('oxygen', () => {
   });
 
   it('goes down faster on harder difficulties', () => {
-    expect(DIFFICULTIES.easy).toBeGreaterThan(DIFFICULTIES.normal);
-    expect(DIFFICULTIES.normal).toBeGreaterThan(DIFFICULTIES.hard);
+    expect(DIFFICULTIES.easy.seconds).toBeGreaterThan(DIFFICULTIES.normal.seconds);
+    expect(DIFFICULTIES.normal.seconds).toBeGreaterThan(DIFFICULTIES.hard.seconds);
   });
 
   it('shows the time left as minutes and seconds', () => {
@@ -38,10 +39,14 @@ describe('oxygen', () => {
     expect(getTimeLeft(game)).toBe('1:15');
   });
 
-  it('goes down with every failed repair', () => {
-    const game = createGame();
+  it.each([
+    ['easy', 100],
+    ['normal', 95],
+    ['hard', 90],
+  ])('after a failed repair on %s there is %i % left', (name, oxygen) => {
+    const game = { ...createGame(), difficulty: DIFFICULTIES[name] };
     failRepair(game);
-    expect(game.oxygen).toBe(90);
+    expect(game.oxygen).toBe(oxygen);
   });
 
   it('loses the game at zero and never goes below', () => {
@@ -50,8 +55,8 @@ describe('oxygen', () => {
     expect(game).toMatchObject({ oxygen: 0, status: 'lost' });
   });
 
-  it('loses after ten failed repairs', () => {
-    const game = createGame();
+  it('loses after ten failed repairs on hard', () => {
+    const game = { ...createGame(), difficulty: DIFFICULTIES.hard };
     for (let i = 0; i < 9; i++) failRepair(game);
     expect(game.status).toBe('playing');
     failRepair(game);
@@ -68,7 +73,7 @@ describe('oxygen', () => {
     startLevel(game);
     expect(game.repairs).toBe(0);
     failRepair(game);
-    expect(game.oxygen).toBe(90);
+    expect(game.oxygen).toBe(95);
   });
 
   it('warns when it is low, more often each time, and never after the last repair', () => {
@@ -83,11 +88,11 @@ describe('oxygen', () => {
     const game = createGame();
     game.repairs = TOTAL_REPAIRS - 1;
     failRepair(game);
-    expect(game.oxygen).toBe(90);
+    expect(game.oxygen).toBe(95);
 
     game.repairs = TOTAL_REPAIRS;
     breathe(game, 1000);
     failRepair(game);
-    expect(game).toMatchObject({ oxygen: 90, status: 'playing' });
+    expect(game).toMatchObject({ oxygen: 95, status: 'playing' });
   });
 });

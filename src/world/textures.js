@@ -420,3 +420,70 @@ export function createScreenTexture(title, state) {
     for (let y = 0; y < height; y += 6) context.fillRect(0, y, width, 2);
   });
 }
+
+// Burned metal around a hole. The middle is transparent.
+export function createScorchTexture() {
+  return makeTexture(512, 512, (context) => {
+    for (let i = 0; i < 130; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 105 + Math.random() * 70;
+      const x = 256 + Math.cos(angle) * distance;
+      const y = 256 + Math.sin(angle) * distance;
+      const radius = 24 + Math.random() * 46;
+      const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, 'rgba(8, 10, 11, 0.3)');
+      gradient.addColorStop(1, 'rgba(8, 10, 11, 0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 512, 512);
+    }
+  });
+}
+
+// The plan of the robot, on the wall of the workshop
+export function createBlueprintTexture() {
+  return makeTexture(1024, 640, (context, width, height) => {
+    context.fillStyle = '#0f3a52';
+    context.fillRect(0, 0, width, height);
+    context.strokeStyle = 'rgba(160, 215, 240, 0.16)';
+    context.lineWidth = 2;
+    for (let i = 0; i <= width; i += 40) context.strokeRect(i, -5, 40, height + 10);
+    for (let i = 0; i <= height; i += 40) context.strokeRect(-5, i, width + 10, 40);
+
+    context.strokeStyle = '#d8f3ff';
+    context.lineWidth = 5;
+    const drawShape = (points) => {
+      for (const side of [-1, 1]) {
+        context.beginPath();
+        points.forEach(([x, y], i) => context[i ? 'lineTo' : 'moveTo'](512 + side * x, y));
+        context.stroke();
+      }
+    };
+    drawShape([[0, 60], [32, 60], [52, 90], [50, 130], [30, 156], [0, 156]]); // head
+    drawShape([[0, 172], [72, 172], [122, 206], [112, 290], [60, 330], [0, 330]]); // body
+    drawShape([[142, 180], [196, 196], [204, 250], [150, 256], [138, 200]]); // shoulders
+    drawShape([[158, 268], [196, 268], [208, 400], [150, 400], [158, 268]]); // arms
+    drawShape([[0, 346], [62, 346], [62, 380], [0, 380]]);
+    drawShape([[26, 392], [80, 392], [84, 480], [96, 560], [110, 590], [22, 590], [26, 392]]); // legs
+    context.beginPath();
+    context.arc(512, 250, 38, 0, Math.PI * 2);
+    context.stroke();
+
+    context.fillStyle = '#d8f3ff';
+    context.textBaseline = 'middle';
+    context.font = `700 58px ${FONT}`;
+    context.fillText('Robot de carga', 40, 60);
+    // The three repairs, each one with a line to its part
+    context.font = `700 40px ${FONT}`;
+    context.fillStyle = '#ffd166';
+    context.strokeStyle = '#ffd166';
+    context.lineWidth = 3;
+    for (const [text, x, y, toX, toY] of [['1. Batería', 40, 250, 470, 250], ['2. Brazos', 790, 330, 708, 330], ['3. Ruta', 40, 520, 424, 520]]) {
+      context.fillText(text, x, y);
+      const from = toX > x ? x + context.measureText(text).width + 14 : x - 14;
+      context.beginPath();
+      context.moveTo(from, y);
+      context.lineTo(toX, toY);
+      context.stroke();
+    }
+  });
+}

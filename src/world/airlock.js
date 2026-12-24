@@ -27,9 +27,11 @@ export function createWallShape(width, height, holeWidth = DOOR_WIDTH, holeHeigh
     .lineTo(-width / 2, height);
 }
 
-// The wall of a room that has a door of an airlock.
-export function addDoorWall({ plate, block, materials }, width, height, z) {
-  plate(createWallShape(width, height), WALL, materials.hull, [0, 0, z - WALL / 2]);
+// The wall of a room that has a door of an airlock. It can have more holes.
+export function addDoorWall({ plate, block, materials }, width, height, z, holes = []) {
+  const shape = createWallShape(width, height);
+  shape.holes.push(...holes);
+  plate(shape, WALL, materials.hull, [0, 0, z - WALL / 2]);
   const sideWidth = (width - DOOR_WIDTH) / 2;
   for (const side of [-1, 1]) block((side * (DOOR_WIDTH + sideWidth)) / 2, z, sideWidth, WALL);
 }

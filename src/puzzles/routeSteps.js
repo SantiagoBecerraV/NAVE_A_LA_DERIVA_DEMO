@@ -2,7 +2,7 @@ export const routeStepsPuzzle = {
   title: 'Robot sin ruta',
   tip: 'Una función puede llamar a otra: escribe su nombre y, entre paréntesis, el dato que necesita. La llamada vale lo que esa función devuelve.',
   challenge:
-    'El robot irá a la caja que bloquea la salida (`toBox`, en metros) y después la apartará (`toSide`, en metros). Llama a `getSteps` una vez para cada tramo y devuelve el total de pasos.',
+    'El robot irá a la carga que bloquea la salida (`toLoad`, en metros) y después la apartará (`toSide`, en metros). Llama a `getSteps` una vez para cada tramo y devuelve el total de pasos.',
   example: `function getDouble(number) {
   return number * 2;
 }
@@ -12,14 +12,14 @@ function getDoublePlusOne(number) {
 }
 
 getDoublePlusOne(5); // 11`,
-  success: 'El robot ya conoce su ruta. Vuelve a la nave y mira cómo aparta la caja de la salida.',
+  success: 'El robot ya conoce su ruta. Vuelve a la nave y mira cómo aparta la carga de la salida.',
   functionName: 'getRouteSteps',
   starterCode: `// This function already works
 function getSteps(meters) {
   return meters * 4;
 }
 
-function getRouteSteps(toBox, toSide) {
+function getRouteSteps(toLoad, toSide) {
   // Write your code here
 
 }

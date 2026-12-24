@@ -4,11 +4,12 @@ import { COLORS, createBuilder } from './builder.js';
 import { createReactor, REACTOR_LENGTH } from './reactor.js';
 import { createRoom, ROOM_END } from './room.js';
 import { createSpace } from './space.js';
-import { createWorkshop, WORKSHOP_LENGTH } from './workshop.js';
+import { WORKSHOP_LENGTH } from './route.js';
+import { createWorkshop } from './workshop.js';
 
-// Where the player sees the planet from each room: from the left window, and through the dome of the reactor.
-// The workshop has no windows.
-const PLANET_DIRECTIONS = [undefined, new THREE.Vector3(-0.55, 1, -0.6)];
+// Where the player sees the planet from each room: from the left window, through the dome of the reactor and
+// through the broken wall of the workshop.
+const PLANET_DIRECTIONS = [undefined, new THREE.Vector3(-0.55, 1, -0.6), new THREE.Vector3(0.75, -0.05, -1)];
 
 // The whole ship: the rooms go one after another, with an airlock after each one. "play" makes a sound.
 export function createShip(scene, titles, play) {

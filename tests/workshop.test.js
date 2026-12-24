@@ -3,7 +3,7 @@ import { chargePuzzle } from '../src/puzzles/charge.js';
 import { gripForcePuzzle } from '../src/puzzles/gripForce.js';
 import { routeStepsPuzzle } from '../src/puzzles/routeSteps.js';
 import { PLAYER_RADIUS } from '../src/world/movement.js';
-import { BOX_RADIUS, getRobotPose, isInTheWay, ROUTE_SECONDS } from '../src/world/route.js';
+import { getRobotPose, isInTheWay, LOAD_RADIUS, ROUTE_SECONDS, WORKSHOP_LENGTH } from '../src/world/route.js';
 import { expectHint, solve } from './solve.js';
 
 describe('charge puzzle', () => {
@@ -53,14 +53,14 @@ describe('route steps puzzle', () => {
 
   it('starts broken and accepts two calls', () => {
     expectHint(solve(routeStepsPuzzle, routeStepsPuzzle.starterCode), 'recibí undefined');
-    expect(solve(routeStepsPuzzle, withLine('return getSteps(toBox) + getSteps(toSide);')).solved).toBe(true);
-    expect(solve(routeStepsPuzzle, withLine('return getSteps(toBox + toSide);')).solved).toBe(true);
+    expect(solve(routeStepsPuzzle, withLine('return getSteps(toLoad) + getSteps(toSide);')).solved).toBe(true);
+    expect(solve(routeStepsPuzzle, withLine('return getSteps(toLoad + toSide);')).solved).toBe(true);
   });
 
   it.each([
-    ['return toBox + toSide;', 'recibí 8'],
-    ['return getSteps(toBox);', 'getSteps(3) da 12'],
-    ['getSteps(toBox) + getSteps(toSide);', 'falta el return'],
+    ['return toLoad + toSide;', 'recibí 8'],
+    ['return getSteps(toLoad);', 'getSteps(3) da 12'],
+    ['getSteps(toLoad) + getSteps(toSide);', 'falta el return'],
     ['return getSteps(5) + getSteps(3);', 'un parámetro distinto'],
   ])('rejects %s', (line, hint) => {
     expectHint(solve(routeStepsPuzzle, withLine(line)), hint);
@@ -68,24 +68,29 @@ describe('route steps puzzle', () => {
 });
 
 describe('route of the robot', () => {
-  const EXIT_Z = -12;
+  it('starts with the load in front of the exit and ends with the way free', () => {
+    const start = getRobotPose(0);
+    expect(start.robot).toMatchObject({ x: 0, dock: 0, swing: 0 });
+    // Also at the edge of the door, there is no space for the player.
+    const doorEdge = { x: 0.65, z: -WORKSHOP_LENGTH + PLAYER_RADIUS };
+    expect(isInTheWay(doorEdge, [{ ...start.load, radius: LOAD_RADIUS }])).toBe(true);
 
-  it('starts with the box in front of the exit and ends with the way free', () => {
-    const start = getRobotPose(0).box;
-    expect(isInTheWay({ x: 0, z: EXIT_Z + PLAYER_RADIUS }, [{ ...start, radius: BOX_RADIUS }])).toBe(true);
-
-    const { robot, box } = getRobotPose(ROUTE_SECONDS);
+    const { robot, load } = getRobotPose(ROUTE_SECONDS);
     // A player that walks through the middle does not touch them.
-    for (const { x } of [robot, box]) expect(Math.abs(x)).toBeGreaterThan(1 + BOX_RADIUS);
-    expect(box.y).toBe(0);
+    for (const { x } of [robot, load]) expect(Math.abs(x)).toBeGreaterThan(1 + LOAD_RADIUS);
+    expect(load.y).toBe(0);
+    expect(robot).toMatchObject({ dock: 1, free: 1, arms: 0, lift: 0 });
+    expect(robot.swing).toBeCloseTo(0);
   });
 
-  it('never moves the box in jumps', () => {
-    let last = getRobotPose(0).box;
+  it('never moves the load in jumps, and only when the robot holds it', () => {
+    let last = getRobotPose(0);
     for (let time = 0; time <= ROUTE_SECONDS; time += 0.05) {
-      const { box } = getRobotPose(time);
-      expect(Math.hypot(box.x - last.x, box.z - last.z)).toBeLessThan(0.25);
-      last = box;
+      const pose = getRobotPose(time);
+      const distance = Math.hypot(pose.load.x - last.load.x, pose.load.z - last.load.z);
+      expect(distance).toBeLessThan(0.25);
+      if (distance > 0.001) expect(pose.robot.arms).toBe(1);
+      last = pose;
     }
   });
 });

@@ -1,13 +1,16 @@
 // Rules of the game only: no 3D and no HTML, so they are easy to test.
 
-// Seconds that a full tank lasts.
-export const DIFFICULTIES = { easy: 480, normal: 300, hard: 180 };
-export const FAILURE_COST = 10; // percent
+// How many seconds a full tank lasts, and the percent of oxygen that each failed repair costs.
+export const DIFFICULTIES = {
+  easy: { seconds: 480, failureCost: 0 },
+  normal: { seconds: 300, failureCost: 5 },
+  hard: { seconds: 180, failureCost: 10 },
+};
 export const TOTAL_REPAIRS = 3; // in each level
 const LOW_OXYGEN = 30; // percent
 
 export function createGame() {
-  return { oxygen: 100, tankSeconds: DIFFICULTIES.normal, repairs: 0, status: 'playing' };
+  return { oxygen: 100, difficulty: DIFFICULTIES.normal, repairs: 0, status: 'playing' };
 }
 
 function loseOxygen(game, amount) {
@@ -17,17 +20,17 @@ function loseOxygen(game, amount) {
 }
 
 export function breathe(game, seconds) {
-  loseOxygen(game, (seconds * 100) / game.tankSeconds);
+  loseOxygen(game, (seconds * 100) / game.difficulty.seconds);
 }
 
 // Time left as minutes and seconds, like 1:05.
 export function getTimeLeft(game) {
-  const seconds = Math.ceil((game.oxygen / 100) * game.tankSeconds);
+  const seconds = Math.ceil((game.oxygen / 100) * game.difficulty.seconds);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 export function failRepair(game) {
-  loseOxygen(game, FAILURE_COST);
+  loseOxygen(game, game.difficulty.failureCost);
 }
 
 // Seconds between two warnings: less oxygen, less seconds. Without danger there are no warnings.

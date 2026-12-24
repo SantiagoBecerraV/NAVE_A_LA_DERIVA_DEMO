@@ -49,6 +49,27 @@ const FLOW_SHADER = `
     #include <colorspace_fragment>
   }`;
 
+// A shield that is about to fail: a net of light that trembles, and is brighter near its edges.
+const SHIELD_SHADER = `
+  uniform vec3 color;
+  uniform float time;
+  varying vec2 vUv;
+  void main() {
+    // A net of hexagons: two grids of rectangles, and each point uses the nearest middle.
+    vec2 size = vec2(1.0, 1.73205);
+    vec2 place = vUv * vec2(10.0, 9.0);
+    vec2 first = mod(place, size) - size * 0.5;
+    vec2 second = mod(place + size * 0.5, size) - size * 0.5;
+    vec2 cell = abs(dot(first, first) < dot(second, second) ? first : second);
+    float net = smoothstep(0.42, 0.5, max(dot(cell, size * 0.5), cell.x));
+    float edge = smoothstep(0.2, 0.75, length(vUv - 0.5) * 1.5);
+    float wave = pow(0.5 + 0.5 * sin(vUv.y * 14.0 - time * 2.5), 8.0);
+    // It gets weak for a moment, slowly enough for sensitive eyes
+    float weak = 0.72 + 0.28 * sin(time * 1.7) * sin(time * 0.6);
+    gl_FragColor = vec4(color, (0.05 + 0.3 * net + 0.34 * edge + 0.16 * wave) * weak);
+    #include <colorspace_fragment>
+  }`;
+
 export function createEnergy() {
   const time = { value: 0 }; // all the materials share it
 
@@ -61,6 +82,12 @@ export function createEnergy() {
     createPlasma: (color) => createMaterial(PLASMA_SHADER, color, 0),
     // The pulses go from the start of the object to its end: up in a tube.
     createFlow: (color, pulses) => createMaterial(FLOW_SHADER, color, pulses),
+    createShield(color) {
+      const material = createMaterial(SHIELD_SHADER, color, 0);
+      material.transparent = true;
+      material.depthWrite = false;
+      return material;
+    },
     setTime(seconds) {
       time.value = seconds;
     },

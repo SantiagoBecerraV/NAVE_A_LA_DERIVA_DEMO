@@ -56,6 +56,52 @@ export function createGameSounds({ playNoise, playTone }) {
       playNotes([262, 392, 523], { gap: 0.16, loudness: 0.13, seconds: 1.4, delay: 3.8 });
     },
 
+    // Repairs of level 3
+    battery() {
+      // The battery flies, enters with a click, the doors close and the robot wakes up.
+      playTone('sine', 180, { to: 520, loudness: 0.16, attack: 0.2, hold: 0.8, seconds: 1.5 });
+      playNoise('bandpass', 1400, { to: 600, loudness: 0.3, attack: 0.05, seconds: 0.4, delay: 1.6 });
+      playClunk(2, 0.7);
+      playNoise('bandpass', 700, { loudness: 0.35, attack: 0.05, seconds: 0.4, delay: 2.1 });
+      playClunk(2.5, 0.45);
+      playTone('sawtooth', 55, { to: 220, loudness: 0.12, attack: 0.3, hold: 0.4, seconds: 1.3, delay: 2.5 });
+      playNotes([330, 494, 740], { gap: 0.13, loudness: 0.16, seconds: 0.9, delay: 3 });
+    },
+    arms() {
+      // Two motors that push, the arms that click in, and the motors of the robot.
+      playTone('square', 95, { to: 150, loudness: 0.1, attack: 0.1, hold: 0.9, seconds: 1.35 });
+      playNoise('bandpass', 1100, { to: 1700, loudness: 0.16, attack: 0.1, hold: 0.9, seconds: 1.35 });
+      for (const delay of [1.36, 1.5]) playClunk(delay, 0.8);
+      playNoise('bandpass', 3000, { loudness: 0.25, attack: 0.02, seconds: 0.45, delay: 1.55 });
+      playTone('sawtooth', 130, { to: 260, loudness: 0.1, attack: 0.1, hold: 0.4, seconds: 0.8, delay: 1.7 });
+      playTone('sawtooth', 260, { to: 120, loudness: 0.1, attack: 0.1, hold: 0.4, seconds: 0.8, delay: 2.65 });
+    },
+    robotDock() {
+      playTone('sawtooth', 110, { to: 62, loudness: 0.12, attack: 0.1, hold: 0.7, seconds: 1.15 });
+      for (let i = 0; i < 9; i++) playNoise('bandpass', 2600 - i * 60, { loudness: 0.22, attack: 0.002, seconds: 0.05, delay: i * 0.12 });
+      playClunk(1.12, 1);
+    },
+    robotStep() {
+      playClunk(0, 0.7);
+      playNoise('bandpass', 1900, { to: 900, loudness: 0.12, attack: 0.02, seconds: 0.2, delay: 0.06 });
+    },
+    robotLift() {
+      // Metal that suffers under the weight
+      playTone('sawtooth', 48, { to: 92, loudness: 0.2, attack: 0.2, hold: 0.6, seconds: 1.3 });
+      playTone('triangle', 210, { to: 330, loudness: 0.1, attack: 0.3, seconds: 1.1 });
+      playNoise('bandpass', 480, { to: 260, loudness: 0.4, attack: 0.2, seconds: 1.2 });
+    },
+    robotDrop() {
+      playTone('sawtooth', 92, { to: 50, loudness: 0.14, attack: 0.1, seconds: 0.8 });
+      playClunk(0.72, 1.15);
+      playNoise('lowpass', 160, { to: 50, loudness: 0.7, attack: 0.01, seconds: 1.5, delay: 0.72 });
+    },
+    // The broken cable
+    zap() {
+      for (const delay of [0, 0.07, 0.17]) playNoise('bandpass', 3800 + Math.random() * 1500, { loudness: 0.24, attack: 0.002, seconds: 0.06, delay });
+      playTone('sawtooth', 100, { to: 70, loudness: 0.06, attack: 0.005, seconds: 0.22 });
+    },
+
     // Doors. They last 1.5 seconds, like the movement.
     doorOpens() {
       playClunk(0, 0.5);

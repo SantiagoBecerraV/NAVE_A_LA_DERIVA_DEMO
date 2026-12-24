@@ -73,7 +73,7 @@ function createPlanet() {
   return planet;
 }
 
-function createRockGeometry(detail) {
+export function createRockGeometry(detail) {
   const geometry = new THREE.IcosahedronGeometry(1, detail);
   const { position } = geometry.attributes;
   const point = new THREE.Vector3();
