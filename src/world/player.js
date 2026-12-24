@@ -19,7 +19,9 @@ export function createPlayer(camera, canvas, start, colliders) {
   document.addEventListener('keyup', (event) => keys.delete(event.code));
   // Forget held keys on pause, or the player would keep walking on return.
   controls.addEventListener('unlock', () => keys.clear());
-  window.addEventListener('blur', () => keys.clear());
+  // A notification can take the focus and show the cursor while the mouse is
+  // still captured. Releasing it pauses the game instead of leaving it stuck.
+  window.addEventListener('blur', () => controls.unlock());
 
   async function lockMouse() {
     try {
