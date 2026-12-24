@@ -1,67 +1,71 @@
+/* The interface looks like the painted metal plates of an old cargo ship. */
+:root {
+  color-scheme: dark;
+  scrollbar-color: #48757f transparent;
+  --hull: #0f2a31;
+  --hull-deep: #0a1e24;
+  --hull-light: #1d434d;
+  --enamel: #ece6d5;
+  --muted: #a9bcbb;
+  --orange: #f2762e;
+  --yellow: #f4c542;
+  --blue: #7cc6e8;
+  --green: #6fcf7a;
+  --ink: #14201f;
+  --stripes: repeating-linear-gradient(-45deg, var(--orange) 0 12px, #1b2325 12px 24px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   overflow: hidden;
-  background: #05080d;
-  color: #e6edf3;
-  font-family: system-ui, sans-serif;
+  background: var(--hull-deep);
+  color: var(--enamel);
+  font: 400 1rem/1.5 Bahnschrift, 'DIN Alternate', 'Roboto Condensed', system-ui, sans-serif;
 }
 
 [hidden] {
   display: none !important;
 }
 
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
 #scene {
   display: block;
 }
 
-#menu {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  text-align: center;
-  background: rgb(5 8 13 / 80%);
-}
-
-#menu label {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-#difficulty {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.25rem;
-  margin: 0.5rem 0;
-  padding: 0.75rem 1.25rem;
-  border: 1px solid #6b7785;
-  border-radius: 4px;
-}
-
-#menu input {
-  accent-color: #ffb454;
-}
-
-#menu output {
-  min-width: 2.5rem;
-  text-align: left;
-}
+/* Shared parts */
 
 button {
-  padding: 0.75rem 1.5rem;
+  padding: 0.8rem 1.5rem;
   border: 0;
-  border-radius: 4px;
-  background: #ffb454;
-  color: #1a1206;
+  border-bottom: 4px solid #a8480f;
+  border-radius: 5px;
+  background: var(--orange);
+  color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 700;
   cursor: pointer;
+}
+
+button:hover:enabled {
+  background: #ff8c47;
+}
+
+button:active:enabled {
+  border-bottom-width: 1px;
+  transform: translateY(3px);
 }
 
 button:disabled {
@@ -69,70 +73,42 @@ button:disabled {
   cursor: default;
 }
 
-button:focus-visible {
-  outline: 3px solid #fff;
+button.secondary {
+  border-bottom-color: #0a1a1f;
+  background: #2b5560;
+  color: var(--enamel);
+}
+
+button.secondary:hover:enabled {
+  background: #376977;
+}
+
+:focus-visible {
+  outline: 3px solid var(--yellow);
   outline-offset: 3px;
 }
 
-#start {
-  margin-top: 1rem;
-}
-
-#message {
-  min-height: 1.5em;
-  color: #ffb454;
-}
-
 kbd {
-  padding: 0.1rem 0.4rem;
-  border: 1px solid #6b7785;
-  border-radius: 3px;
-}
-
-#crosshair {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #fff;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-#objective {
-  position: fixed;
-  top: 4rem;
-  left: 1rem;
-  margin: 0;
-  padding: 0.5rem 0.75rem;
+  display: inline-block;
+  min-width: 2rem;
+  padding: 0.1rem 0.45rem;
+  border-bottom: 3px solid #a39c86;
   border-radius: 4px;
-  background: rgb(5 8 13 / 80%);
-}
-
-.notice {
-  position: fixed;
-  top: 60%;
-  left: 50%;
-  margin: 0;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  background: rgb(5 8 13 / 80%);
-  transform: translateX(-50%);
-  pointer-events: none;
+  background: var(--enamel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
 }
 
 .oxygen {
-  position: fixed;
-  top: 1rem;
-  left: 1rem;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 4px;
-  background: rgb(5 8 13 / 80%);
+  gap: 0.75rem;
+}
+
+.oxygen b {
+  color: var(--blue);
 }
 
 .oxygen span {
@@ -140,31 +116,513 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-#terminal .oxygen {
-  position: static;
-  width: fit-content;
-  padding-left: 0;
+meter {
+  width: 10rem;
+  height: 0.9rem;
+  border: 2px solid #48666c;
+  border-radius: 3px;
+  background: #06141a;
+  appearance: none;
 }
 
-#terminal,
-#ending {
-  box-sizing: border-box;
-  width: min(900px, 94vw);
-  max-height: 94vh;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid #35d0ba;
-  border-radius: 6px;
-  background: #0d131b;
+meter::-webkit-meter-inner-element {
+  display: block;
+  height: 100%;
+}
+
+meter::-webkit-meter-bar {
+  /* By default the browser moves the bar up. */
+  position: static;
+  display: block;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+meter::-webkit-meter-optimum-value,
+meter::-webkit-meter-suboptimum-value,
+meter::-webkit-meter-even-less-good-value {
+  height: 100%;
+}
+
+meter::-webkit-meter-optimum-value {
+  background: var(--blue);
+}
+
+meter::-webkit-meter-suboptimum-value {
+  background: var(--yellow);
+}
+
+meter::-webkit-meter-even-less-good-value {
+  background: #ff5a45;
+}
+
+meter::-moz-meter-bar {
+  background: var(--blue);
+}
+
+meter:-moz-meter-sub-optimum::-moz-meter-bar {
+  background: var(--yellow);
+}
+
+meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+  background: #ff5a45;
+}
+
+/* During the game */
+
+#hud {
+  position: fixed;
+  top: 1.25rem;
+  left: 1.25rem;
+  padding: 0.75rem 1rem 0.75rem 1.5rem;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--orange) 0 0.5rem, var(--hull) 0.5rem);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+}
+
+#hud .objective {
+  margin-top: 0.25rem;
+}
+
+/* The menu shows the same information. */
+#hud:has(~ #menu:not([hidden])) {
+  display: none;
+}
+
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 45%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.notice {
+  position: fixed;
+  bottom: 9%;
+  left: 50%;
+  padding: 0.6rem 1.1rem;
+  border-radius: 5px;
+  background: var(--hull);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  font-size: 1.15rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.notice kbd {
+  margin-right: 0.4rem;
+}
+
+/* Start and pause menu */
+
+#menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: min(31rem, 100vw);
+  background: var(--hull);
+  box-shadow: 0 0 60px rgb(0 0 0 / 70%);
+}
+
+/* The striped edge is the only decoration of the panel. */
+#menu::after {
+  position: absolute;
+  inset: 0 -12px 0 auto;
+  width: 12px;
+  background: var(--stripes);
+  content: '';
+}
+
+#menu[data-mode='start'] .only-pause,
+#menu[data-mode='pause'] .only-start {
+  display: none;
+}
+
+#menu-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  padding: 2rem 2.25rem 1.5rem;
+  overflow-y: auto;
+}
+
+#menu h1 {
+  font-size: 2.9rem;
+  font-stretch: 75%;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#menu header p {
+  margin-top: 0.5rem;
+  color: var(--orange);
+  font-size: 1.15rem;
+}
+
+#menu h2,
+#menu legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--yellow);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+#menu section p + p,
+#menu section p + .oxygen {
+  margin-top: 0.6rem;
+}
+
+#difficulty {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#difficulty label {
+  position: relative;
+  padding: 0.65rem 0.8rem;
+  border: 2px solid var(--hull-light);
+  border-radius: 5px;
+  background: var(--hull-deep);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+#difficulty b {
+  display: block;
+  color: var(--enamel);
+  font-size: 1.1rem;
+}
+
+/* The whole card is the button. The real radio stays for the keyboard and screen readers. */
+#difficulty input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#difficulty label:hover {
+  border-color: #48757f;
+}
+
+#difficulty label:has(:checked) {
+  border-color: var(--orange);
+  background: #3a2a1f;
+  color: var(--enamel);
+}
+
+#difficulty label:has(:focus-visible) {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+#controls {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 0.6rem 1rem;
+}
+
+#controls div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+#controls dt {
+  display: flex;
+  gap: 0.2rem;
+}
+
+#sensitivity-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+
+#sensitivity {
+  flex: 1;
+  min-width: 5rem;
+  accent-color: var(--orange);
+}
+
+#sensitivity-value {
+  min-width: 2.5rem;
+}
+
+#menu footer {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 2.25rem 1.5rem;
+  background: var(--hull-deep);
+}
+
+#message {
+  color: var(--yellow);
+}
+
+#message:empty {
+  display: none;
+}
+
+/* Windows of the terminal and of the end of the game */
+
+dialog {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hull);
+  box-shadow: 0 0 0 3px #48666c, 0 30px 80px rgb(0 0 0 / 80%);
   color: inherit;
 }
 
-#terminal::backdrop {
-  background: rgb(5 8 13 / 70%);
+dialog::backdrop {
+  background: rgb(4 14 18 / 72%);
+}
+
+#terminal {
+  width: min(62rem, 96vw);
+  max-height: 96vh;
+  overflow: hidden;
+}
+
+#terminal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#terminal header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 8px solid;
+  border-image: var(--stripes) 8;
+  background: var(--hull-deep);
+}
+
+#terminal h2 {
+  font-size: 1.7rem;
+  font-stretch: 80%;
+  line-height: 1.2;
+}
+
+#terminal-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+}
+
+#terminal-help {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 1rem;
+}
+
+#terminal-help > div {
+  flex: 1 1 24rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.card {
+  padding: 0.6rem 1rem 0.7rem;
+  border-left: 5px solid;
+  border-radius: 0 5px 5px 0;
+}
+
+.card h3 {
+  font-size: 1.1rem;
+}
+
+.card p {
+  color: var(--enamel);
+}
+
+.card code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 35%);
+  font: 0.95em Consolas, 'Cascadia Code', monospace;
+}
+
+.tip {
+  background: #17394a;
+  color: var(--blue);
+}
+
+.challenge {
+  background: #3b331c;
+  color: var(--yellow);
+}
+
+#hint {
+  flex: 0 1 19rem;
+}
+
+#hint summary {
+  padding: 0.6rem 1rem;
+  border-radius: 5px;
+  background: #2b5560;
+  font-weight: 700;
+  list-style: none;
+  text-align: center;
+  cursor: pointer;
+}
+
+#hint summary::-webkit-details-marker {
+  display: none;
+}
+
+#hint summary::before {
+  content: 'Ver pista';
+}
+
+#hint[open] summary::before {
+  content: 'Ocultar pista';
+}
+
+#hint summary:hover {
+  background: #376977;
+}
+
+#hint p {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+#terminal-example {
+  margin: 0.4rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 5px;
+  background: var(--hull-deep);
+  color: #cfe9d2;
+  font: 0.95rem/1.4 Consolas, 'Cascadia Code', monospace;
+}
+
+/* It gives up height first, so the code is never hidden behind the buttons. */
+#editor-frame {
+  flex: 0 1 18.25rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 9.5rem;
+  margin-top: 1rem;
+  border: 2px solid var(--hull-light);
+  border-radius: 5px;
+  background: #1e1e1e;
+  overflow: hidden;
+}
+
+#file-name {
+  padding: 0.3rem 1rem;
+  background: var(--hull-light);
+  font-size: 0.95rem;
+}
+
+#editor {
+  flex: 1;
+  min-height: 0;
+}
+
+#output {
+  flex: 1 0 100%;
+  min-height: 5.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 5px;
+  background: var(--hull);
+  white-space: pre-line;
+}
+
+#output:empty::before {
+  color: var(--muted);
+  content: 'Aquí verás el resultado de tu código.';
+}
+
+#output[data-status='error'] {
+  background: #40231a;
+  color: #ffd2bd;
+}
+
+#output[data-status='success'] {
+  background: #173b29;
+  color: #c9f3cd;
+}
+
+#terminal footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem 1rem;
+  background: var(--hull-deep);
+}
+
+/* Short windows: the buttons go next to the result to leave space for the code. */
+@media (max-height: 48rem) {
+  #terminal header {
+    padding-block: 0.35rem;
+  }
+
+  #terminal-body {
+    padding-block: 0.6rem;
+  }
+
+  .card {
+    padding-block: 0.3rem 0.4rem;
+  }
+
+  #terminal-help > div {
+    gap: 0.5rem;
+  }
+
+  #editor-frame {
+    margin-top: 0.6rem;
+  }
+
+  #terminal footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem 0.75rem;
+    padding-block: 0.6rem;
+  }
+
+  #terminal footer button {
+    padding-block: 0.4rem;
+  }
+
+  #output {
+    grid-row: span 2;
+  }
 }
 
 #ending {
-  width: min(480px, 94vw);
-  text-align: center;
+  width: min(32rem, 94vw);
+  border-top: 14px solid;
+  border-image: var(--stripes) 14;
+  border-radius: 0;
+  padding: 2rem 2.25rem;
 }
 
 #ending:focus {
@@ -172,70 +630,24 @@ kbd {
 }
 
 #ending::backdrop {
-  background: rgb(5 8 13 / 90%);
+  background: rgb(4 14 18 / 85%);
 }
 
-#terminal h2,
 #ending h2 {
-  margin: 0;
-  color: #35d0ba;
+  font-size: 2.4rem;
+  font-stretch: 75%;
+  line-height: 1.1;
 }
 
-#terminal-instructions p {
-  margin: 0.5rem 0;
+#ending[data-status='won'] h2 {
+  color: var(--green);
 }
 
-#terminal-help {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  gap: 0 1.5rem;
+#ending[data-status='lost'] h2 {
+  color: var(--orange);
 }
 
-#terminal-instructions {
-  flex: 1 1 22rem;
-}
-
-#terminal-example {
-  margin: 0.5rem 0 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid #35d0ba;
-  background: #131c26;
-}
-
-#editor {
-  height: min(230px, 30vh);
-  margin-top: 0.75rem;
-}
-
-#output {
-  min-height: 4.5em;
-  margin: 0.75rem 0 0.25rem;
-  line-height: 1.5;
-  white-space: pre-line;
-}
-
-#output[data-status='error'] {
-  color: #ffb454;
-}
-
-#output[data-status='success'] {
-  color: #5fe08a;
-}
-
-/* Always visible, even when the window is too short for the whole terminal. */
-#terminal-buttons {
-  position: sticky;
-  bottom: -1.25rem;
-  margin-bottom: -1.25rem;
-  padding: 0.5rem 0 1.25rem;
-  background: #0d131b;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-#close-terminal {
-  background: #2b3846;
-  color: #e6edf3;
+#ending p {
+  margin: 0.9rem 0 1.6rem;
+  font-size: 1.1rem;
 }

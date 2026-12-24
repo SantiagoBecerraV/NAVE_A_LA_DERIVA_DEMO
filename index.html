@@ -10,51 +10,111 @@
   <body>
     <canvas id="scene"></canvas>
     <div id="crosshair" hidden></div>
-    <div class="oxygen">
-      Oxígeno
-      <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
-      <span>100 %</span>
-    </div>
-    <p id="objective"></p>
-    <p id="prompt" class="notice" hidden>Pulsa <kbd>E</kbd> para usar la terminal</p>
-    <p id="no-power" class="notice" hidden>Sin energía. Repara antes la avería que indica tu objetivo.</p>
-    <main id="menu">
-      <h1>Nave a la deriva</h1>
-      <p>Despiertas solo en una nave dañada. Repara las tres averías y sal de la sala antes de quedarte sin oxígeno.</p>
-      <p>El oxígeno baja con el tiempo y con cada reparación fallida.</p>
-      <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para caminar, mouse para mirar, <kbd>E</kbd> para usar terminales, <kbd>Esc</kbd> para pausar.</p>
-      <fieldset id="difficulty">
-        <legend>Dificultad: cuánto dura el oxígeno</legend>
-        <label><input type="radio" name="difficulty" value="easy" autocomplete="off" /> Fácil (8 min)</label>
-        <label><input type="radio" name="difficulty" value="normal" autocomplete="off" checked /> Normal (5 min)</label>
-        <label><input type="radio" name="difficulty" value="hard" autocomplete="off" /> Difícil (3 min)</label>
-      </fieldset>
-      <label>
-        Sensibilidad del mouse
-        <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="1" autocomplete="off" />
-        <output id="sensitivity-value"></output>
-      </label>
-      <button id="start" type="button">Entrar a la nave</button>
-      <p id="message" role="alert"></p>
-    </main>
-    <dialog id="terminal" aria-labelledby="terminal-title">
-      <h2 id="terminal-title"></h2>
+
+    <div id="hud">
       <div class="oxygen">
-        Oxígeno
+        <b>Oxígeno</b>
         <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
         <span>100 %</span>
       </div>
-      <div id="terminal-help">
-        <div id="terminal-instructions"></div>
-        <pre id="terminal-example"></pre>
+      <p class="objective"></p>
+    </div>
+    <p id="prompt" class="notice" hidden><kbd>E</kbd> Usar la terminal</p>
+    <p id="no-power" class="notice" hidden>Sin energía. Repara antes la avería que indica tu objetivo.</p>
+
+    <!-- The same panel is the start menu and the pause menu: see data-mode in main.js. -->
+    <main id="menu" data-mode="start">
+      <div id="menu-content">
+        <header>
+          <h1 id="menu-title">Nave a la deriva</h1>
+          <p>Nivel 1, sala de despertar</p>
+        </header>
+
+        <section class="only-start">
+          <h2>Tu misión</h2>
+          <p>Despiertas en una nave dañada y sin tripulación. Para escapar, repara el código de cada terminal y cruza la salida.</p>
+          <p>El oxígeno se acaba. Cada intento fallido te cuesta un 10&nbsp;%.</p>
+        </section>
+
+        <section class="only-pause">
+          <h2>Tu progreso</h2>
+          <p class="objective"></p>
+          <div class="oxygen">
+            <b>Oxígeno</b>
+            <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
+            <span>100 %</span>
+          </div>
+        </section>
+
+        <fieldset id="difficulty" class="only-start">
+          <legend>Dificultad</legend>
+          <label><input type="radio" name="difficulty" value="easy" autocomplete="off" /><b>Fácil</b> 8 minutos</label>
+          <label><input type="radio" name="difficulty" value="normal" autocomplete="off" checked /><b>Normal</b> 5 minutos</label>
+          <label><input type="radio" name="difficulty" value="hard" autocomplete="off" /><b>Difícil</b> 3 minutos</label>
+        </fieldset>
+
+        <section>
+          <h2>Controles</h2>
+          <dl id="controls">
+            <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Caminar</dd></div>
+            <div><dt><kbd>Mouse</kbd></dt><dd>Mirar</dd></div>
+            <div><dt><kbd>E</kbd></dt><dd>Usar una terminal</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></div>
+          </dl>
+          <label id="sensitivity-label">
+            Sensibilidad del mouse
+            <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="1" autocomplete="off" />
+            <output id="sensitivity-value"></output>
+          </label>
+        </section>
       </div>
-      <div id="editor"></div>
-      <p id="output" role="status"></p>
-      <div id="terminal-buttons">
+
+      <footer>
+        <p id="message" role="alert"></p>
+        <button id="start" type="button">Entrar a la nave</button>
+        <button id="restart" type="button" class="secondary only-pause">Reiniciar nivel</button>
+      </footer>
+    </main>
+
+    <dialog id="terminal" aria-labelledby="terminal-title">
+      <header>
+        <h2 id="terminal-title"></h2>
+        <div class="oxygen">
+          <b>Oxígeno</b>
+          <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
+          <span>100 %</span>
+        </div>
+      </header>
+      <div id="terminal-body">
+        <div id="terminal-help">
+          <div>
+            <section class="card tip">
+              <h3>Consejo</h3>
+              <p id="terminal-tip"></p>
+            </section>
+            <section class="card challenge">
+              <h3>Reto</h3>
+              <p id="terminal-challenge"></p>
+            </section>
+          </div>
+          <details id="hint">
+            <summary></summary>
+            <p>Un ejemplo parecido, no la solución:</p>
+            <pre id="terminal-example"></pre>
+          </details>
+        </div>
+        <div id="editor-frame">
+          <p id="file-name"></p>
+          <div id="editor"></div>
+        </div>
+      </div>
+      <footer>
+        <p id="output" role="status"></p>
         <button id="run" type="button">Ejecutar código</button>
-        <button id="close-terminal" type="button">Volver a la nave</button>
-      </div>
+        <button id="close-terminal" type="button" class="secondary">Volver a la nave</button>
+      </footer>
     </dialog>
+
     <dialog id="ending" aria-labelledby="ending-title" tabindex="-1">
       <h2 id="ending-title"></h2>
       <p id="ending-text"></p>

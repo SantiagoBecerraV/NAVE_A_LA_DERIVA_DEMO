@@ -1,9 +1,8 @@
 export const alarmPuzzle = {
   title: 'Alarma confundida',
-  instructions: [
-    'Con else if pruebas otra condición cuando la anterior es falsa. Con else cubres todo lo que queda. Mira el ejemplo.',
-    'Devuelve el color de la alarma según la presión (pressure): "red" si es menor que 30, "yellow" si es menor que 70 y "green" en los demás casos.',
-  ],
+  tip: 'Con `else if` pruebas otra condición cuando la anterior es falsa. Con `else` cubres todo lo que queda.',
+  challenge:
+    'Devuelve el color de la alarma según la presión (`pressure`): `"red"` si es menor que 30, `"yellow"` si es menor que 70 y `"green"` en los demás casos.',
   example: `if (age < 12) {
   return "child";
 } else if (age < 18) {

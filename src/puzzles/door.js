@@ -1,9 +1,11 @@
 export const doorPuzzle = {
   title: 'Puerta bloqueada',
-  instructions: [
-    'La puerta solo debe abrirse si la energía (power) es de 50 o más y, además, la presión (pressure) es de 90 o más.',
-    'Corrige la condición: true abre la puerta y false la deja cerrada.',
-  ],
+  tip: 'Una condición puede unir dos reglas. El operador que va entre ellas decide si basta con una o hacen falta las dos.',
+  challenge:
+    'Corrige la condición: la puerta solo se abre (`true`) si la energía (`power`) es de 50 o más y, además, la presión (`pressure`) es de 90 o más.',
+  example: `if (age >= 18 && tickets >= 1) {
+  return true;
+}`,
   success: 'Condición correcta. Vuelve a la nave: la puerta se está abriendo.',
   functionName: 'canOpenDoor',
   starterCode: `function canOpenDoor(power, pressure) {

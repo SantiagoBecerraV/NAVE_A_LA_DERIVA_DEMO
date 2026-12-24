@@ -5,7 +5,7 @@ import { runCode } from './runCode.js';
 export function createTerminal({ onSolved, onFailed, onClose }) {
   const dialog = document.querySelector('#terminal');
   const container = document.querySelector('#editor');
-  const example = document.querySelector('#terminal-example');
+  const hint = document.querySelector('#hint');
   const runButton = document.querySelector('#run');
   const output = document.querySelector('#output');
   let editor = null;
@@ -16,17 +16,25 @@ export function createTerminal({ onSolved, onFailed, onClose }) {
     output.dataset.status = status;
   }
 
+  // Writes a text and shows the words between ` marks as code.
+  function showText(selector, text) {
+    const parts = text.split('`').map((part, index) => {
+      if (index % 2 === 0) return part;
+      const code = document.createElement('code');
+      code.textContent = part;
+      return code;
+    });
+    document.querySelector(selector).replaceChildren(...parts);
+  }
+
   function showInstructions() {
     document.querySelector('#terminal-title').textContent = puzzle.title;
-    document.querySelector('#terminal-instructions').replaceChildren(
-      ...puzzle.instructions.map((text) => {
-        const paragraph = document.createElement('p');
-        paragraph.textContent = text;
-        return paragraph;
-      }),
-    );
-    example.hidden = !puzzle.example;
-    example.textContent = puzzle.example ?? '';
+    document.querySelector('#file-name').textContent = `${puzzle.functionName}.js`;
+    document.querySelector('#terminal-example').textContent = puzzle.example;
+    showText('#terminal-tip', puzzle.tip);
+    showText('#terminal-challenge', puzzle.challenge);
+    // The player decides when to see the example.
+    hint.open = false;
   }
 
   async function loadEditor() {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   breathe,
   createGame,
@@ -25,7 +26,7 @@ const message = document.querySelector('#message');
 const crosshair = document.querySelector('#crosshair');
 const prompt = document.querySelector('#prompt');
 const noPower = document.querySelector('#no-power');
-const objective = document.querySelector('#objective');
+const objectives = document.querySelectorAll('.objective');
 const oxygenDisplays = document.querySelectorAll('.oxygen');
 const ending = document.querySelector('#ending');
 
@@ -42,37 +43,49 @@ function createRenderer() {
 
 const renderer = createRenderer();
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 50);
-const room = createRoom(scene);
-const player = createPlayer(camera, canvas, START_POSITION, room.colliders);
+const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 600);
+
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+// Nothing that makes a shadow moves, so one drawing is enough.
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+// Something for the metal to reflect
+const environment = new THREE.PMREMGenerator(renderer);
+scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.1;
+environment.dispose();
 
 // Same order as TERMINAL_POSITIONS. Each repair gives power to the next terminal.
-const repairs = [
-  { puzzle: lightsPuzzle, react: room.turnOnLights },
-  { puzzle: alarmPuzzle, react: room.calmAlarm },
-  { puzzle: doorPuzzle, react: room.door.open },
-];
+const puzzles = [lightsPuzzle, alarmPuzzle, doorPuzzle];
+const room = createRoom(scene, puzzles.map((puzzle) => puzzle.title));
+const player = createPlayer(camera, canvas, START_POSITION, room.colliders);
+
+const reactions = [room.turnOnLights, room.calmAlarm, room.door.open];
 
 const game = createGame();
 let terminalIsOpen = false;
 
 function isRepaired(puzzle) {
-  return repairs.findIndex((repair) => repair.puzzle === puzzle) < game.repairs;
+  return puzzles.indexOf(puzzle) < game.repairs;
 }
 
 function startNextRepair() {
-  const next = repairs[game.repairs];
-  if (next) room.powerTerminal(game.repairs);
-  objective.textContent = next
-    ? `Avería ${game.repairs + 1} de ${TOTAL_REPAIRS}: ${next.puzzle.title}`
-    : 'Todo reparado: cruza la puerta';
+  const next = puzzles[game.repairs];
+  if (next) room.setTerminal(game.repairs, 'broken');
+  const text = next
+    ? `Avería ${game.repairs + 1} de ${TOTAL_REPAIRS}: ${next.title}`
+    : 'Todo reparado: cruza la salida';
+  for (const objective of objectives) objective.textContent = text;
 }
 startNextRepair();
 
 const terminal = createTerminal({
   onSolved(puzzle) {
     if (game.status !== 'playing' || isRepaired(puzzle)) return;
-    repairs[game.repairs].react();
+    reactions[game.repairs]();
+    room.setTerminal(game.repairs, 'repaired');
     game.repairs += 1;
     startNextRepair();
   },
@@ -120,7 +133,10 @@ difficulty.addEventListener('change', applyDifficulty);
 applyDifficulty();
 
 player.controls.addEventListener('lock', () => {
-  difficulty.hidden = true; // It cannot change during the game.
+  // From now on it is the pause menu, so the difficulty cannot change during the game.
+  menu.dataset.mode = 'pause';
+  document.querySelector('#menu-title').textContent = 'Pausa';
+  startButton.textContent = 'Continuar';
   message.textContent = '';
   menu.hidden = true;
   crosshair.hidden = false;
@@ -131,7 +147,6 @@ player.controls.addEventListener('unlock', () => {
   crosshair.hidden = true;
   prompt.hidden = true;
   noPower.hidden = true;
-  startButton.textContent = 'Continuar';
 });
 
 // The index of the terminal in front of the player, or -1.
@@ -146,7 +161,7 @@ document.addEventListener('keyup', (event) => {
   if (index === -1 || index > game.repairs) return;
   terminalIsOpen = true;
   player.controls.unlock();
-  terminal.open(repairs[index].puzzle);
+  terminal.open(puzzles[index]);
 });
 
 // Browsers block a new capture for about a second after Esc.
@@ -171,6 +186,7 @@ function showOxygen() {
 function endGame(title, text) {
   document.querySelector('#ending-title').textContent = title;
   document.querySelector('#ending-text').textContent = text;
+  ending.dataset.status = game.status;
   player.controls.unlock();
   ending.showModal();
   // Not on the button: a player still typing would press it by accident.
@@ -179,6 +195,7 @@ function endGame(title, text) {
 
 // Reloading the page puts the ship, the code and the oxygen back to the start.
 ending.addEventListener('close', () => location.reload());
+document.querySelector('#restart').addEventListener('click', () => location.reload());
 
 function update(elapsed) {
   // The limit avoids a big jump through a wall after a slow frame.
@@ -207,11 +224,13 @@ function update(elapsed) {
   }
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let lastTime = performance.now();
 renderer.setAnimationLoop((time) => {
   // At most one second, for example after the tab was hidden.
   const elapsed = Math.min(Math.max(time - lastTime, 0) / 1000, 1);
   lastTime = time;
   if (!ending.open) update(elapsed);
+  if (!reducedMotion.matches) room.animate(time / 1000);
   renderer.render(scene, camera);
 });

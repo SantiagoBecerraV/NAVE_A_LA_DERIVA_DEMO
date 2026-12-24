@@ -1,0 +1,295 @@
+// Every image of the ship is drawn here with code, so there are no files to download.
+import * as THREE from 'three';
+
+const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", sans-serif';
+
+function makeTexture(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d'), width, height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+// Small random spots make a flat color look like used metal.
+function addDirt(context, width, height, amount) {
+  for (let i = 0; i < amount; i++) {
+    const light = Math.random() > 0.5 ? 255 : 0;
+    context.fillStyle = `rgba(${light}, ${light}, ${light}, ${Math.random() * 0.06})`;
+    context.fillRect(Math.random() * width, Math.random() * height, 1 + Math.random() * 14, 1 + Math.random() * 3);
+  }
+}
+
+// A metal plate: dark joint, light edge and a rivet in each corner.
+function drawPlate(context, x, y, width, height, color) {
+  context.fillStyle = color;
+  context.fillRect(x, y, width, height);
+  context.strokeStyle = '#4a5557';
+  context.lineWidth = 5;
+  context.strokeRect(x, y, width, height);
+  context.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  context.lineWidth = 2;
+  context.strokeRect(x + 5, y + 5, width - 10, height - 10);
+  for (const [rivetX, rivetY] of [[18, 18], [width - 18, 18], [18, height - 18], [width - 18, height - 18]]) {
+    context.fillStyle = '#5d696b';
+    context.beginPath();
+    context.arc(x + rivetX, y + rivetY, 5, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+export function createHullTexture() {
+  return makeTexture(1024, 1024, (context, width, height) => {
+    drawPlate(context, 0, 0, 1024, 260, '#b4bebe');
+    drawPlate(context, 0, 260, 640, 480, '#d3dada');
+    drawPlate(context, 640, 260, 384, 480, '#c6cfcf');
+    drawPlate(context, 0, 740, 384, 284, '#c0c9c9');
+    drawPlate(context, 384, 740, 640, 284, '#ccd4d4');
+    context.fillStyle = '#55615f'; // ventilation slots
+    for (let i = 0; i < 7; i++) context.fillRect(720, 800 + i * 24, 230, 10);
+    addDirt(context, width, height, 2600);
+  });
+}
+
+export function createFloorTexture() {
+  return makeTexture(512, 512, (context, width, height) => {
+    drawPlate(context, 0, 0, width, height, '#aab4b4');
+    context.strokeStyle = 'rgba(60, 72, 74, 0.55)';
+    context.lineWidth = 5;
+    // Raised marks, so boots do not slip.
+    for (let y = 48; y < height - 24; y += 32) {
+      for (let x = 48; x < width - 24; x += 32) {
+        const side = ((x + y) / 32) % 2 ? 7 : -7;
+        context.beginPath();
+        context.moveTo(x - 7, y - side);
+        context.lineTo(x + 7, y + side);
+        context.stroke();
+      }
+    }
+    addDirt(context, width, height, 1400);
+  });
+}
+
+export function createHazardTexture() {
+  return makeTexture(128, 128, (context, width, height) => {
+    context.fillStyle = '#f2762e';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#1b2325';
+    for (const x of [-64, 64]) {
+      context.beginPath();
+      context.moveTo(x, height);
+      context.lineTo(x + 64, height);
+      context.lineTo(x + 192, 0);
+      context.lineTo(x + 128, 0);
+      context.fill();
+    }
+  });
+}
+
+export function createLabelTexture(text, { background, color, ratio }) {
+  return makeTexture(Math.round(160 * ratio), 160, (context, width, height) => {
+    context.fillStyle = background;
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = color;
+    context.font = `700 112px ${FONT}`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, width / 2, height / 2 + 6, width - 48);
+  });
+}
+
+// The way out of the ship. Each sector is one level of the game.
+export function createMapTexture() {
+  return makeTexture(1024, 768, (context, width, height) => {
+    context.fillStyle = '#e9e4d2';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#17393f';
+    context.fillRect(0, 0, width, 130);
+    context.fillStyle = '#e9e4d2';
+    context.textBaseline = 'middle';
+    context.font = `700 74px ${FONT}`;
+    context.fillText('Mapa de la nave', 44, 70);
+    // Outline of the ship, with the bridge at the front
+    context.fillStyle = '#c4cbbd';
+    context.beginPath();
+    context.moveTo(60, 270);
+    context.lineTo(770, 235);
+    context.lineTo(975, 385);
+    context.lineTo(770, 535);
+    context.lineTo(60, 500);
+    context.fill();
+    const sectors = ['Despertar', 'Reactor', 'Taller', 'Carga', 'Puente'];
+    context.textAlign = 'center';
+    sectors.forEach((name, i) => {
+      const x = 90 + i * 168;
+      context.fillStyle = i === 0 ? '#f2762e' : '#2b5560';
+      context.fillRect(x, 310, 146, 150);
+      context.fillStyle = i === 0 ? '#14201f' : '#e9e4d2';
+      context.font = `700 64px ${FONT}`;
+      context.fillText(i + 1, x + 73, 365);
+      context.font = `700 32px ${FONT}`;
+      context.fillText(name, x + 73, 428);
+    });
+    context.fillStyle = '#c4500f';
+    context.beginPath();
+    context.moveTo(163, 480);
+    context.lineTo(135, 535);
+    context.lineTo(191, 535);
+    context.fill();
+    context.textAlign = 'left';
+    context.font = `700 60px ${FONT}`;
+    context.fillText('Estás aquí', 90, 580);
+    context.fillStyle = '#17393f';
+    context.font = `700 52px ${FONT}`;
+    context.fillText('Cápsulas de escape: en el puente', 90, 680);
+  });
+}
+
+export function createEmergencyTexture() {
+  return makeTexture(1024, 768, (context, width, height) => {
+    context.fillStyle = '#f4c542';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#14201f';
+    context.fillRect(0, 0, width, 130);
+    context.textBaseline = 'middle';
+    context.fillStyle = '#f4c542';
+    context.font = `700 74px ${FONT}`;
+    context.fillText('En una emergencia', 44, 70);
+    ['Enciende las luces', 'Revisa la alarma de presión', 'Abre la salida', 'Vigila tu oxígeno'].forEach((step, i) => {
+      const y = 220 + i * 142;
+      context.fillStyle = '#14201f';
+      context.beginPath();
+      context.arc(100, y, 50, 0, Math.PI * 2);
+      context.fill();
+      context.font = `700 66px ${FONT}`;
+      context.fillText(step, 184, y + 4, 800);
+      context.fillStyle = '#f4c542';
+      context.font = `700 62px ${FONT}`;
+      context.textAlign = 'center';
+      context.fillText(i + 1, 100, y + 5);
+      context.textAlign = 'left';
+    });
+  });
+}
+
+export function createKeyboardTexture() {
+  return makeTexture(512, 192, (context, width, height) => {
+    context.fillStyle = '#1a2224';
+    context.fillRect(0, 0, width, height);
+    for (let row = 0; row < 4; row++) {
+      for (let column = 0; column < 12; column++) {
+        context.fillStyle = row === 0 && column > 9 ? '#f2762e' : '#cfd3c8';
+        context.fillRect(14 + column * 41, 12 + row * 43, 33, 34);
+      }
+    }
+  });
+}
+
+// Soft circle used as the shine around lamps.
+export function createGlowTexture() {
+  return makeTexture(128, 128, (context) => {
+    const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+    gradient.addColorStop(0.3, 'rgba(255, 255, 255, 0.28)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 128, 128);
+  });
+}
+
+export function createPlanetTexture() {
+  return makeTexture(1024, 512, (context, width, height) => {
+    const colors = ['#e8c9a0', '#c98b5e', '#f0dcb8', '#a8623f', '#dba877', '#f3e6cc', '#b97850'];
+    for (let y = 0; y < height; y++) {
+      const band = Math.sin(y * 0.045) + Math.sin(y * 0.021 + 2) + Math.sin(y * 0.11) * 0.35;
+      context.fillStyle = colors[Math.floor(((band + 2.35) / 4.7) * (colors.length - 0.01))];
+      context.fillRect(0, y, width, 1);
+    }
+    // Long clouds soften the bands.
+    for (let i = 0; i < 900; i++) {
+      context.fillStyle = `rgba(255, 240, 215, ${Math.random() * 0.12})`;
+      context.beginPath();
+      context.ellipse(Math.random() * width, Math.random() * height, 20 + Math.random() * 90, 1 + Math.random() * 4, 0, 0, Math.PI * 2);
+      context.fill();
+    }
+  });
+}
+
+export function createRingTexture() {
+  return makeTexture(1024, 1024, (context) => {
+    for (let radius = 300; radius < 510; radius += 2) {
+      const alpha = 0.25 + 0.3 * Math.sin(radius * 0.19) + 0.2 * Math.sin(radius * 0.047);
+      context.strokeStyle = `rgba(235, 208, 170, ${Math.max(0, alpha)})`;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(512, 512, radius, 0, Math.PI * 2);
+      context.stroke();
+    }
+  });
+}
+
+export function createNebulaTexture() {
+  return makeTexture(2048, 1024, (context, width, height) => {
+    context.fillStyle = '#03060c';
+    context.fillRect(0, 0, width, height);
+    context.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 46; i++) {
+      const x = Math.random() * width;
+      const y = height / 2 + (Math.random() - 0.5) * 420 + Math.sin(x / 260) * 110;
+      const radius = 60 + Math.random() * 210;
+      const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, ['#04161d', '#150a1a', '#081226', '#190e06'][i % 4]);
+      gradient.addColorStop(1, '#000000');
+      context.fillStyle = gradient;
+      // Drawn again on the other side, so the image has no visible seam.
+      for (const shift of [-width, 0, width]) {
+        context.setTransform(1, 0, 0, 1, shift, 0);
+        context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      }
+    }
+  });
+}
+
+const SCREENS = {
+  off: { background: '#0a1113', header: '#182326', text: '#3d4c50', status: 'Sin energía', action: '' },
+  broken: { background: '#0c2a33', header: '#f2762e', text: '#f3ead6', status: 'Avería', action: 'Pulsa E para reparar' },
+  repaired: { background: '#0f3324', header: '#6fcf7a', text: '#e4f6e2', status: 'Reparado', action: 'Funciona' },
+};
+
+// The screen of a ship terminal. State: "off", "broken" or "repaired".
+export function createScreenTexture(title, state) {
+  const { background, header, text, status, action } = SCREENS[state];
+  return makeTexture(768, 480, (context, width, height) => {
+    context.fillStyle = background;
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = header;
+    context.fillRect(0, 0, width, 92);
+    context.textBaseline = 'middle';
+    context.fillStyle = state === 'off' ? text : '#14201f';
+    context.font = `600 52px ${FONT}`;
+    context.fillText(status, 36, 50);
+    context.fillStyle = text;
+    context.font = `600 72px ${FONT}`;
+    context.fillText(title, 36, 172, width - 72);
+    if (state !== 'off') {
+      // Bars that look like lines of code
+      const lines = [[0, 210], [44, 330], [88, 190], [44, 90]];
+      lines.forEach(([indent, length], i) => {
+        context.fillStyle = i % 2 ? '#7cc6e8' : header;
+        context.globalAlpha = 0.75;
+        context.fillRect(36 + indent, 238 + i * 32, length, 14);
+      });
+      context.globalAlpha = 1;
+      context.fillStyle = text;
+      context.font = `400 46px ${FONT}`;
+      context.fillText(action, 36, 424);
+    }
+    context.fillStyle = 'rgba(0, 0, 0, 0.16)'; // lines of an old monitor
+    for (let y = 0; y < height; y += 6) context.fillRect(0, y, width, 2);
+  });
+}

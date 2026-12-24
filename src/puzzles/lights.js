@@ -1,9 +1,9 @@
 export const lightsPuzzle = {
   title: 'Luces apagadas',
-  instructions: [
-    'Un if ejecuta lo que está entre sus llaves solo cuando la condición es verdadera. Mira el ejemplo.',
-    'Escribe un if: si el brillo (brightness) es menor que 20, devuelve true para encender las luces. En los demás casos deben seguir en false.',
-  ],
+  // Words between ` marks are shown as code.
+  tip: 'Un `if` ejecuta lo que está entre sus llaves solo cuando la condición es verdadera.',
+  challenge:
+    'Escribe un `if`: cuando el brillo (`brightness`) sea menor que 20, devuelve `true` para encender las luces. En los demás casos debe seguir en `false`.',
   example: `if (speed > 100) {
   return true;
 }`,
