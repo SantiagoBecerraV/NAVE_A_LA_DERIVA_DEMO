@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addDoorWall } from './airlock.js';
 import { COLORS, createBuilder } from './builder.js';
 import { createConsole } from './console.js';
 import {
@@ -17,10 +18,6 @@ const WIDTH = 10;
 const DEPTH = 12;
 const HEIGHT = 3.2;
 const WALL = 0.3;
-const DOOR_WIDTH = 2;
-const DOOR_HEIGHT = 2.4;
-const HALLWAY = 3;
-const DOOR_SECONDS = 1.5;
 const HALF_TURN = Math.PI / 2;
 
 export const START_POSITION = { x: 0, z: 4 };
@@ -30,8 +27,8 @@ export const TERMINAL_POSITIONS = [
   { x: -2.5, z: -5.4 },
   { x: 2.5, z: -5.4 },
 ];
-// Past this point the player has left the room through the door.
-export const EXIT_Z = -DEPTH / 2 - WALL - HALLWAY / 2;
+// Where the room ends and its airlock starts
+export const ROOM_END = -DEPTH / 2;
 
 function drawRoundedRectangle(path, x, y, width, height, radius) {
   path.moveTo(x + radius, y);
@@ -128,95 +125,6 @@ function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials })
   return crack;
 }
 
-// Front wall with the exit, and the hallway to the next sector.
-function addExit({ panel, plate, box, lamp, glow, label, block, materials }) {
-  const half = DOOR_WIDTH / 2;
-  const frontWall = new THREE.Shape()
-    .moveTo(-5, 0)
-    .lineTo(-half, 0)
-    .lineTo(-half, DOOR_HEIGHT)
-    .lineTo(half, DOOR_HEIGHT)
-    .lineTo(half, 0)
-    .lineTo(5, 0)
-    .lineTo(5, HEIGHT)
-    .lineTo(-5, HEIGHT);
-  const wallZ = -DEPTH / 2 - WALL / 2;
-  plate(frontWall, WALL, materials.hull, [0, 0, -DEPTH / 2 - WALL]);
-  const sideWidth = (WIDTH - DOOR_WIDTH) / 2;
-  for (const side of [-1, 1]) block(side * (half + sideWidth / 2), wallZ, sideWidth, WALL);
-
-  // Door frame and sign
-  for (const side of [-1, 1]) {
-    box([0.24, 2.62, 0.16], materials.orange, [side * 1.13, 1.31, -5.97]);
-    panel([0.12, 2.3], materials.hazard, [side * 1.13, 1.25, -5.885]);
-  }
-  box([2.5, 0.22, 0.18], materials.orange, [0, 2.52, -5.97]);
-  label('Salida al reactor', [2.1, 0.28], [0, 2.86, -5.765], undefined, { background: '#17393f', color: '#f3ead6' });
-
-  // Hallway
-  const middleZ = -DEPTH / 2 - WALL - HALLWAY / 2;
-  const endZ = middleZ - HALLWAY / 2;
-  panel([DOOR_WIDTH, HALLWAY + WALL], materials.path, [0, 0.004, middleZ + WALL / 2], [-HALF_TURN, 0, 0]);
-  panel([DOOR_WIDTH, HALLWAY + WALL], materials.ceiling, [0, DOOR_HEIGHT, middleZ + WALL / 2], [HALF_TURN, 0, 0]);
-  for (const side of [-1, 1]) {
-    panel([HALLWAY, DOOR_HEIGHT], materials.hull, [side * half, DOOR_HEIGHT / 2, middleZ], [0, -side * HALF_TURN, 0]);
-    lamp(new THREE.BoxGeometry(0.03, 0.05, HALLWAY), COLORS.blue, [side * 0.97, 2.1, middleZ]);
-    block(side * (half + WALL / 2), middleZ, WALL, HALLWAY);
-    for (const z of [-0.9, 0.5]) box([0.12, DOOR_HEIGHT, 0.16], materials.petrol, [side * 0.96, DOOR_HEIGHT / 2, middleZ + z]);
-  }
-  // Closed door of the next sector, with a round window
-  const nextDoor = new THREE.Shape().moveTo(-half, 0).lineTo(half, 0).lineTo(half, DOOR_HEIGHT).lineTo(-half, DOOR_HEIGHT);
-  nextDoor.holes.push(new THREE.Path().absarc(0, 1.6, 0.36, 0, Math.PI * 2));
-  plate(nextDoor, 0.12, materials.enamel, [0, 0, endZ - 0.12]);
-  panel([DOOR_WIDTH, 0.25], materials.hazard, [0, 0.6, endZ + 0.004]);
-  label('Sector 2', [0.8, 0.2], [0, 0.95, endZ + 0.006]);
-  block(0, endZ - WALL / 2, DOOR_WIDTH, WALL);
-  glow(COLORS.blue, 1, [0, 2.1, middleZ]);
-  return wallZ;
-}
-
-function createDoor({ box, panel, pipe, lamp, block, materials }, scene, colliders, wallZ) {
-  const barrier = block(0, wallZ, DOOR_WIDTH, 0.2);
-  // Level with the wall, so the player does not get caught in the door frame.
-  barrier.maxZ = -DEPTH / 2;
-
-  const leaves = [-1, 1].map((side) => {
-    const leaf = new THREE.Group();
-    leaf.position.set((side * DOOR_WIDTH) / 4, DOOR_HEIGHT / 2, wallZ);
-    box([DOOR_WIDTH / 2, DOOR_HEIGHT, 0.18], materials.enamel, [0, 0, 0], undefined, leaf);
-    box([0.72, 0.66, 0.03], materials.petrol, [side * 0.04, 0.62, 0.09], undefined, leaf);
-    box([0.72, 0.5, 0.03], materials.petrol, [side * 0.04, -0.78, 0.09], undefined, leaf);
-    panel([DOOR_WIDTH / 2 - 0.01, 0.3], materials.hazard, [0, -0.12, 0.092], undefined, leaf);
-    pipe(0.025, 0.7, materials.steel, [-side * 0.38, 0.6, 0.13], undefined, leaf);
-    scene.add(leaf);
-    return leaf;
-  });
-  const light = lamp(new THREE.BoxGeometry(1.9, 0.07, 0.05), COLORS.red, [0, 2.52, -5.87]);
-  let progress = 0; // from 0 (closed) to 1 (open)
-  let isOpening = false;
-
-  function setOpen(value) {
-    progress = value;
-    leaves[0].position.x = -DOOR_WIDTH / 4 - (progress * DOOR_WIDTH) / 2;
-    leaves[1].position.x = DOOR_WIDTH / 4 + (progress * DOOR_WIDTH) / 2;
-    light.material.color.set(progress > 0 ? COLORS.green : COLORS.red);
-  }
-
-  return {
-    // Only moves the door. The opening scene uses it, when the player cannot walk.
-    setOpen,
-    open() {
-      isOpening = true;
-    },
-    update(seconds) {
-      if (!isOpening || progress === 1) return;
-      setOpen(Math.min(1, progress + seconds / DOOR_SECONDS));
-      // The way is free only when the door is fully open.
-      if (progress === 1) colliders.splice(colliders.indexOf(barrier), 1);
-    },
-  };
-}
-
 function createAlarm({ add, pipe, lamp, glow, label, materials }, scene, { x }) {
   const z = -5.74;
   pipe(0.2, 0.1, materials.dark, [x, 2.4, z], [HALF_TURN, 0, 0]);
@@ -250,7 +158,7 @@ function createAlarm({ add, pipe, lamp, glow, label, materials }, scene, { x }) 
   };
 }
 
-function createLights({ box, lamp, materials }, scene) {
+function createLights({ box, lamp, materials }, group, scene) {
   // The room starts almost dark, but the player can still see the walls.
   const ambient = new THREE.HemisphereLight(0xcfe3ff, 0x3a3428, 0.35);
   const main = new THREE.PointLight(0xfff1dc, 0, 0, 1.6);
@@ -263,9 +171,7 @@ function createLights({ box, lamp, materials }, scene) {
   emergency.position.set(0, 0.5, 2.5);
   const starlight = new THREE.PointLight(0x9cc8e6, 4);
   starlight.position.set(-4.2, 1.9, 0);
-  const hallway = new THREE.PointLight(COLORS.blue, 5);
-  hallway.position.set(0, 2, EXIT_Z);
-  scene.add(ambient, main, emergency, starlight, hallway);
+  group.add(ambient, main, emergency, starlight);
 
   const tubes = [];
   for (const z of [-4.4, -1.5, 1.5, 4.4]) {
@@ -297,39 +203,43 @@ function createLights({ box, lamp, materials }, scene) {
 }
 
 // Builds the room. Returns the boxes the player cannot walk through and the parts that react to repairs.
-export function createRoom(scene, titles) {
-  const colliders = [];
-  const builder = createBuilder(scene, colliders);
+export function createRoom(scene, colliders, materials, titles) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const builder = createBuilder(group, colliders, materials);
 
-  const space = createSpace(scene);
+  const space = createSpace(group);
   const crack = addHull(builder);
-  const wallZ = addExit(builder);
-  const door = createDoor(builder, scene, colliders, wallZ);
-  const alarm = createAlarm(builder, scene, TERMINAL_POSITIONS[1]);
-  const lights = createLights(builder, scene);
+  addDoorWall(builder, WIDTH, HEIGHT, ROOM_END - WALL / 2);
+  builder.label('Salida al reactor', [2.1, 0.28], [0, 2.86, -5.765], undefined, { background: '#17393f', color: '#f3ead6' });
+  const alarm = createAlarm(builder, group, TERMINAL_POSITIONS[1]);
+  const lights = createLights(builder, group, scene);
 
   const consoles = TERMINAL_POSITIONS.map((position, index) => {
     const terminal = createConsole(builder, position, titles[index]);
     terminal.setState('off');
-    scene.add(terminal.group);
+    group.add(terminal.group);
     return terminal;
   });
   builder.label('Control de puerta', [1.4, 0.22], [TERMINAL_POSITIONS[2].x, 2.06, -5.97], undefined, { background: '#f4c542' });
 
-  const setCapsule = addCapsule(scene, builder, 0, 5.4);
+  const setCapsule = addCapsule(group, builder, 0, 5.4);
   addLockers(builder, 4.45, 4.35);
   addOxygenTanks(builder, -4.45, 4.3);
-  addSupplies(scene, builder, 4.1, -4.1);
+  addSupplies(group, builder, 4.1, -4.1);
   addPowerCabinet(builder, -4.62, -4.3);
   addBench(builder, -4.5, 1.5);
   addBench(builder, 4.5, -1.5);
   addExtinguisher(builder, 1.75, 1.3, -5.85);
 
   return {
-    colliders,
-    door,
-    turnOnLights: () => lights.setLevel(1),
-    calmAlarm: alarm.calm,
+    group,
+    terminals: TERMINAL_POSITIONS,
+    // The third repair opens the door, and the door is part of the airlock.
+    repair(index) {
+      if (index === 0) lights.setLevel(1);
+      if (index === 1) alarm.calm();
+    },
     // How close the ship is to the planet, from 0 to 1.
     setDanger: space.setDanger,
     // For the opening scene

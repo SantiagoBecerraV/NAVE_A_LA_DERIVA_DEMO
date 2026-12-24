@@ -14,8 +14,9 @@ function describeError({ name, message }) {
   return message ? `${hint}\nDetalle: ${message}` : hint;
 }
 
-// Shows texts with quotes, as they are written in the code.
+// Shows texts with quotes and arrays with brackets, as they are written in the code.
 function formatValue(value) {
+  if (Array.isArray(value)) return `[${value.join(', ')}]`;
   return typeof value === 'string' ? `"${value}"` : String(value);
 }
 
@@ -29,6 +30,6 @@ export function getFeedback(puzzle, result) {
   const { args, expected, hint } = puzzle.cases[index];
   return {
     solved: false,
-    message: `Probé ${puzzle.functionName}(${args.join(', ')}): esperaba ${formatValue(expected)} y recibí ${formatValue(result.values[index])}.\nPista: ${hint}`,
+    message: `Probé ${puzzle.functionName}(${args.map(formatValue).join(', ')}): esperaba ${formatValue(expected)} y recibí ${formatValue(result.values[index])}.\nPista: ${hint}`,
   };
 }

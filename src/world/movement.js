@@ -35,10 +35,23 @@ function touchesBox(x, z, box) {
   );
 }
 
-// Checks each axis separately, so the player slides along walls.
-export function movePlayer(position, step, boxes) {
+// An obstacle is a circle (x, z and radius) or a box.
+export function movePlayer(position, step, obstacles) {
+  const isFree = (x, z) => !obstacles.some((obstacle) => !obstacle.radius && touchesBox(x, z, obstacle));
+
+  // Checks each axis separately, so the player slides along walls.
   let { x, z } = position;
-  if (!boxes.some((box) => touchesBox(x + step.x, z, box))) x += step.x;
-  if (!boxes.some((box) => touchesBox(x, z + step.z, box))) z += step.z;
+  if (isFree(x + step.x, z)) x += step.x;
+  if (isFree(x, z + step.z)) z += step.z;
+
+  // A circle pushes the player out to its edge, so the player goes around it.
+  for (const circle of obstacles.filter(({ radius }) => radius)) {
+    const reach = circle.radius + PLAYER_RADIUS;
+    const distance = Math.hypot(x - circle.x, z - circle.z);
+    if (distance >= reach) continue;
+    x = circle.x + ((x - circle.x) * reach) / distance;
+    z = circle.z + ((z - circle.z) * reach) / distance;
+    if (!isFree(x, z)) return position;
+  }
   return { x, z };
 }

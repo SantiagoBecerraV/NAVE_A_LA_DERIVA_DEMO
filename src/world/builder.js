@@ -41,8 +41,7 @@ function createMaterials() {
 }
 
 // Small helpers to build the ship: each one creates a part, adds it and returns it.
-export function createBuilder(scene, colliders) {
-  const materials = createMaterials();
+export function createBuilder(scene, colliders, materials = createMaterials()) {
   const glowTexture = createGlowTexture();
 
   function add(geometry, material, [x, y, z], rotation = [0, 0, 0], parent = scene) {

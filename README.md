@@ -15,7 +15,12 @@ Abre la dirección que aparece en la terminal, normalmente `http://localhost:517
 
 ## Objetivo
 
-Nivel 1, sala de despertar: repara las luces, la alarma y la puerta, en ese orden, y sal de la sala antes de quedarte sin oxígeno. El oxígeno dura 8, 5 o 3 minutos según la dificultad, y cada reparación fallida cuesta un 10 %.
+Repara las tres averías de cada sala, en orden, y cruza la salida antes de quedarte sin oxígeno. El oxígeno dura 8, 5 o 3 minutos según la dificultad, y cada reparación fallida cuesta un 10 %. Entre dos salas hay una esclusa que recarga el oxígeno. Si pierdes, repites solo ese nivel.
+
+1. **Sala de despertar:** condicionales (`if`, `else`, `&&`).
+2. **Reactor:** arreglos y ciclos (`for`, `while`). La sala es una versión básica.
+
+Para empezar directamente en el nivel 2, abre `http://localhost:5173/?nivel=2`.
 
 ## Controles
 

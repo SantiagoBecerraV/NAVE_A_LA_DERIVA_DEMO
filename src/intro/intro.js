@@ -4,15 +4,15 @@ import { createSparks, createSteam } from './effects.js';
 import { DURATION, EVENTS, getMoment } from './timeline.js';
 
 // Plays the opening scene: the player wakes up, looks around and the ship gets hit.
-export function createIntro({ scene, camera, canvas, room, sound }) {
+// It is done from the beginning when the game starts in another level.
+export function createIntro({ camera, canvas, room, door, sound, isDone }) {
   const element = document.querySelector('#intro');
   const subtitle = document.querySelector('#subtitle');
-  const steam = createSteam(scene);
-  const sparks = createSparks(scene, [3.4, 2.8, 1.9]);
+  const steam = createSteam(room.group);
+  const sparks = createSparks(room.group, [3.4, 2.8, 1.9]);
   const angles = new THREE.Euler(0, 0, 0, 'YXZ');
   let time = 0;
   let isStarted = false;
-  let isDone = false;
 
   function show(moment) {
     const [x, y, z, turn, tilt] = moment.camera;
@@ -25,7 +25,7 @@ export function createIntro({ scene, camera, canvas, room, sound }) {
     room.setCapsule(moment.capsule);
     room.setLights(moment.lights);
     room.setAlert(moment.alert * (0.6 + 0.4 * Math.sin(time * 5.7)));
-    room.door.setOpen(moment.door);
+    door.setOpen(moment.door);
     room.setRock(moment.rock);
     steam(moment.sinceSteam);
     sparks(moment.sinceImpact);

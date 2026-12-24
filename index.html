@@ -27,6 +27,11 @@
       </div>
       <p class="objective"></p>
     </div>
+    <!-- Appears at the start of each level and goes away by itself. -->
+    <div id="level-sign" role="status" hidden>
+      <p></p>
+      <h2></h2>
+    </div>
     <p id="prompt" class="notice" hidden><kbd>E</kbd> Usar la terminal</p>
     <p id="no-power" class="notice" hidden>Sin energía. Repara antes la avería que indica tu objetivo.</p>
 
@@ -35,7 +40,7 @@
       <div id="menu-content">
         <header>
           <h1 id="menu-title">Nave a la deriva</h1>
-          <p>Nivel 1, sala de despertar</p>
+          <p id="menu-level"></p>
         </header>
 
         <section class="only-start">
@@ -129,9 +134,9 @@
     </dialog>
 
     <dialog id="ending" aria-labelledby="ending-title" tabindex="-1">
-      <h2 id="ending-title"></h2>
+      <h2 id="ending-title">Te quedaste sin oxígeno</h2>
       <p id="ending-text"></p>
-      <form method="dialog"><button>Volver a empezar</button></form>
+      <form method="dialog"><button>Repetir el nivel</button></form>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -53,6 +53,32 @@ describe('movePlayer', () => {
     expect(movePlayer(nearWall, { x: 0, z: -0.1 }, [wall])).toEqual(nearWall);
   });
 
+  describe('with a round obstacle', () => {
+    const core = { x: 0, z: 0, radius: 2 };
+    const reach = core.radius + PLAYER_RADIUS;
+    const walk = (position, obstacles) => {
+      for (let i = 0; i < 100; i++) position = movePlayer(position, { x: 0, z: -0.1 }, obstacles);
+      return position;
+    };
+
+    it('stops in front of it', () => {
+      const { x, z } = walk({ x: 0, z: 4 }, [core]);
+      expect(x).toBe(0);
+      expect(z).toBeCloseTo(reach);
+    });
+
+    it('goes around it when the player walks into its side', () => {
+      const { x, z } = walk({ x: 1, z: 4 }, [core]);
+      expect(x).toBeCloseTo(reach);
+      expect(z).toBeLessThan(-reach);
+    });
+
+    it('does not push the player into a wall', () => {
+      const wall = { minX: 1.8, maxX: 2, minZ: -5, maxZ: 5 };
+      expect(walk({ x: 1, z: 4 }, [core, wall]).x).toBeLessThanOrEqual(wall.minX - PLAYER_RADIUS);
+    });
+  });
+
   it('slides along a wall', () => {
     expect(movePlayer(nearWall, { x: 0.1, z: -0.1 }, [wall])).toEqual({ x: 0.1, z: nearWall.z });
   });

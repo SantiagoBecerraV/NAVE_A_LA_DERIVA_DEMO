@@ -221,6 +221,43 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   margin-right: 0.4rem;
 }
 
+/* Sign at the start of a level: a painted strip that fades at both ends. */
+
+#level-sign {
+  position: fixed;
+  top: 13vh;
+  left: 50%;
+  width: min(52rem, 100vw);
+  padding: 1.1rem 0 1.3rem;
+  background: linear-gradient(90deg, transparent, rgb(10 30 36 / 88%) 28% 72%, transparent);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: level-sign 5s both;
+}
+
+#level-sign p {
+  color: var(--yellow);
+  font-size: 1.35rem;
+}
+
+#level-sign h2 {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-stretch: 75%;
+  line-height: 1.05;
+}
+
+@keyframes level-sign {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  22%,
+  72% {
+    opacity: 1;
+  }
+}
+
 /* Opening scene. intro.js changes --eyes and --bands, from 0 to 1. */
 
 #intro {
@@ -709,17 +746,10 @@ dialog::backdrop {
 }
 
 #ending h2 {
+  color: var(--orange);
   font-size: 2.4rem;
   font-stretch: 75%;
   line-height: 1.1;
-}
-
-#ending[data-status='won'] h2 {
-  color: var(--green);
-}
-
-#ending[data-status='lost'] h2 {
-  color: var(--orange);
 }
 
 #ending p {

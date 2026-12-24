@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { createKeyboardTexture, createScreenTexture } from './textures.js';
 
-// A ship terminal: foot, column, keyboard and monitor.
-export function createConsole(builder, { x, z }, title) {
+// A ship terminal: foot, column, keyboard and monitor. Turn is 0 when it looks back, to the start of the ship.
+export function createConsole(builder, { x, z, turn = 0 }, title) {
   const { add, box, pipe, panel, block, materials } = builder;
   const group = new THREE.Group();
   group.position.set(x, 0, z);
+  group.rotation.y = turn;
 
   box([0.9, 0.1, 0.6], materials.dark, [0, 0.05, 0], undefined, group);
   panel([0.84, 0.07], materials.hazard, [0, 0.05, 0.302], undefined, group);
@@ -40,7 +41,8 @@ export function createConsole(builder, { x, z }, title) {
     monitor,
   );
   screen.castShadow = false;
-  block(x, z, 0.9, 0.6);
+  if (turn === 0) block(x, z, 0.9, 0.6);
+  else block(x, z, 0.6, 0.9);
 
   return {
     group,

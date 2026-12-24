@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { breathe, createGame, DIFFICULTIES, failRepair, getTimeLeft, TOTAL_REPAIRS } from '../src/game/game.js';
+import {
+  breathe,
+  createGame,
+  DIFFICULTIES,
+  failRepair,
+  getTimeLeft,
+  refill,
+  startLevel,
+  TOTAL_REPAIRS,
+} from '../src/game/game.js';
 
 describe('oxygen', () => {
   it('goes down with time', () => {
@@ -46,6 +55,19 @@ describe('oxygen', () => {
     expect(game.status).toBe('playing');
     failRepair(game);
     expect(game.status).toBe('lost');
+  });
+
+  it('is full again in the next level, and goes down again', () => {
+    const game = { ...createGame(), oxygen: 40, repairs: TOTAL_REPAIRS };
+    refill(game, 0.3);
+    expect(game.oxygen).toBeCloseTo(60);
+    refill(game, 10);
+    expect(game.oxygen).toBe(100);
+
+    startLevel(game);
+    expect(game.repairs).toBe(0);
+    failRepair(game);
+    expect(game.oxygen).toBe(90);
   });
 
   it('stops going down only after the last repair', () => {
