@@ -1,6 +1,6 @@
 import * as THREE from 'three';
+import { createSparks, createSteam } from '../world/effects.js';
 import { TERMINAL_POSITIONS } from '../world/room.js';
-import { createSparks, createSteam } from './effects.js';
 import { DURATION, EVENTS, getMoment } from './timeline.js';
 
 // Plays the opening scene: the player wakes up, looks around and the ship gets hit.
@@ -49,13 +49,12 @@ export function createIntro({ camera, canvas, room, door, sound, isDone }) {
     room.setAlarm(true);
     breakShip();
     room.setTerminal(0, 'broken');
-    sound.stop();
     element.hidden = true;
   }
 
   function run({ name, id }) {
     if (name === 'voice') sound.say(id);
-    else sound.play(name);
+    else sound.playIntro(name);
     if (name === 'alarm') room.setAlarm(true);
     if (name === 'impact') breakShip();
     if (name === 'terminal') room.setTerminal(0, 'broken');
@@ -63,22 +62,14 @@ export function createIntro({ camera, canvas, room, door, sound, isDone }) {
 
   return {
     isDone: () => isDone,
-    // Also continues after a pause.
+    // The game calls it also after a pause.
     play() {
-      if (isDone) return;
-      if (isStarted) {
-        sound.resume();
-        return;
-      }
+      if (isDone || isStarted) return;
       isStarted = true;
-      sound.start();
       room.setAlarm(false);
       for (const index of TERMINAL_POSITIONS.keys()) room.setTerminal(index, 'online');
       element.hidden = false;
       show(getMoment(0));
-    },
-    pause() {
-      if (!isDone) sound.pause();
     },
     skip: finish,
     update(seconds) {

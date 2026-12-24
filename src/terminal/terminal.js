@@ -6,10 +6,12 @@ export function createTerminal({ onSolved, onFailed, onClose }) {
   const dialog = document.querySelector('#terminal');
   const container = document.querySelector('#editor');
   const hint = document.querySelector('#hint');
+  const stepsHint = document.querySelector('#steps-hint');
   const runButton = document.querySelector('#run');
   const output = document.querySelector('#output');
   let editor = null;
   let puzzle = null;
+  const seenHints = new Set(); // puzzles whose first hint the player already opened
 
   function show(message, status = '') {
     output.textContent = message;
@@ -17,24 +19,37 @@ export function createTerminal({ onSolved, onFailed, onClose }) {
   }
 
   // Writes a text and shows the words between ` marks as code.
-  function showText(selector, text) {
+  function showText(element, text) {
     const parts = text.split('`').map((part, index) => {
       if (index % 2 === 0) return part;
       const code = document.createElement('code');
       code.textContent = part;
       return code;
     });
-    document.querySelector(selector).replaceChildren(...parts);
+    element.replaceChildren(...parts);
+  }
+
+  function showSteps() {
+    const items = puzzle.steps.map((step) => {
+      const item = document.createElement('li');
+      showText(item, step);
+      return item;
+    });
+    document.querySelector('#terminal-steps').replaceChildren(...items);
+    stepsHint.hidden = false;
   }
 
   function showInstructions() {
     document.querySelector('#terminal-title').textContent = puzzle.title;
     document.querySelector('#file-name').textContent = `${puzzle.functionName}.js`;
     document.querySelector('#terminal-example').textContent = puzzle.example;
-    showText('#terminal-tip', puzzle.tip);
-    showText('#terminal-challenge', puzzle.challenge);
-    // The player decides when to see the example.
+    showText(document.querySelector('#terminal-tip'), puzzle.tip);
+    showText(document.querySelector('#terminal-challenge'), puzzle.challenge);
+    // The player decides when to see the hints.
     hint.open = false;
+    stepsHint.open = false;
+    stepsHint.hidden = true;
+    if (seenHints.has(puzzle)) showSteps();
   }
 
   async function loadEditor() {
@@ -52,6 +67,13 @@ export function createTerminal({ onSolved, onFailed, onClose }) {
       show('No se pudo cargar el editor. Cierra la terminal y vuelve a abrirla.', 'error');
     }
   }
+
+  // The first hint unlocks the second one. The puzzles of level 1 do not have it.
+  hint.addEventListener('toggle', () => {
+    if (!hint.open || !puzzle.steps) return;
+    seenHints.add(puzzle);
+    showSteps();
+  });
 
   runButton.addEventListener('click', async () => {
     // The player may open another terminal before the code ends.

@@ -69,6 +69,18 @@ function createCorridorEcho(context) {
   return echo;
 }
 
+// What connects here sounds inside the ship: directly, and a little from the walls.
+export function createEcho(context, output) {
+  const input = context.createGain();
+  const walls = context.createConvolver();
+  walls.buffer = createCorridorEcho(context);
+  const wallsLoudness = context.createGain();
+  wallsLoudness.gain.value = 0.18;
+  input.connect(output);
+  input.connect(walls).connect(wallsLoudness).connect(output);
+  return input;
+}
+
 // The two notes that come before an announcement.
 export function playChime(context, speaker) {
   [784, 587].forEach((frequency, i) => {

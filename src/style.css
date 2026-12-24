@@ -101,7 +101,8 @@ kbd {
   text-align: center;
 }
 
-.oxygen {
+.oxygen,
+#energy {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -147,7 +148,7 @@ meter::-webkit-meter-even-less-good-value {
 }
 
 meter::-webkit-meter-optimum-value {
-  background: var(--blue);
+  background: var(--bar, var(--blue));
 }
 
 meter::-webkit-meter-suboptimum-value {
@@ -159,7 +160,7 @@ meter::-webkit-meter-even-less-good-value {
 }
 
 meter::-moz-meter-bar {
-  background: var(--blue);
+  background: var(--bar, var(--blue));
 }
 
 meter:-moz-meter-sub-optimum::-moz-meter-bar {
@@ -184,6 +185,27 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
 
 #hud .objective {
   margin-top: 0.25rem;
+}
+
+#energy {
+  --bar: var(--yellow);
+  margin-top: 0.15rem;
+}
+
+#energy b {
+  /* As wide as "Oxígeno", so both bars start at the same place. */
+  min-width: 3.9rem;
+  color: var(--yellow);
+}
+
+#energy meter {
+  width: 6rem;
+  height: 0.75rem;
+}
+
+/* The player cannot run until the bar recovers a little. */
+#energy[data-tired='true'] {
+  --bar: #ff5a45;
 }
 
 /* The menu shows the same information. */
@@ -573,7 +595,8 @@ dialog::backdrop {
   color: var(--enamel);
 }
 
-.card code {
+.card code,
+#terminal-steps code {
   padding: 0.05rem 0.35rem;
   border-radius: 3px;
   background: rgb(0 0 0 / 35%);
@@ -590,11 +613,13 @@ dialog::backdrop {
   color: var(--yellow);
 }
 
-#hint {
+#hints {
   flex: 0 1 19rem;
+  display: grid;
+  gap: 0.5rem;
 }
 
-#hint summary {
+#hints summary {
   padding: 0.6rem 1rem;
   border-radius: 5px;
   background: #2b5560;
@@ -604,26 +629,40 @@ dialog::backdrop {
   cursor: pointer;
 }
 
-#hint summary::-webkit-details-marker {
+#hints summary::-webkit-details-marker {
   display: none;
 }
 
-#hint summary::before {
-  content: 'Ver pista';
+/* The first text is for a closed hint and the second one for an open hint. */
+#hints details:not([open]) summary span + span,
+#hints details[open] summary span:first-child {
+  display: none;
 }
 
-#hint[open] summary::before {
-  content: 'Ocultar pista';
-}
-
-#hint summary:hover {
+#hints summary:hover {
   background: #376977;
 }
 
-#hint p {
+#hints p {
   margin-top: 0.6rem;
   color: var(--muted);
   font-size: 0.95rem;
+}
+
+#terminal-steps {
+  margin: 0.4rem 0 0;
+  padding: 0.6rem 0.9rem 0.6rem 2rem;
+  border-radius: 5px;
+  background: var(--hull-deep);
+}
+
+#terminal-steps li + li {
+  margin-top: 0.4rem;
+}
+
+#terminal-steps ::marker {
+  color: var(--yellow);
+  font-weight: 700;
 }
 
 #terminal-example {
@@ -633,6 +672,27 @@ dialog::backdrop {
   background: var(--hull-deep);
   color: #cfe9d2;
   font: 0.95rem/1.4 Consolas, 'Cascadia Code', monospace;
+}
+
+/* The steps go next to the code, to read them and write at the same time. */
+@media (min-width: 56rem) {
+  #terminal-body:has(#steps-hint[open]) {
+    display: grid;
+    grid-template: auto minmax(9.5rem, 1fr) / 1fr 22rem;
+    column-gap: 1rem;
+  }
+
+  #terminal-body:has(#steps-hint[open]) #terminal-help {
+    display: contents;
+  }
+
+  #terminal-body:has(#steps-hint[open]) #hints {
+    grid-area: 1 / 2 / span 2;
+    align-content: start;
+    /* Long steps have their own scroll, so the code does not move. */
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 /* It gives up height first, so the code is never hidden behind the buttons. */

@@ -5,6 +5,7 @@ import {
   DIFFICULTIES,
   failRepair,
   getTimeLeft,
+  getWarningSeconds,
   refill,
   startLevel,
   TOTAL_REPAIRS,
@@ -59,15 +60,23 @@ describe('oxygen', () => {
 
   it('is full again in the next level, and goes down again', () => {
     const game = { ...createGame(), oxygen: 40, repairs: TOTAL_REPAIRS };
-    refill(game, 0.3);
-    expect(game.oxygen).toBeCloseTo(60);
-    refill(game, 10);
+    refill(game, 40, 0.5);
+    expect(game.oxygen).toBe(70);
+    refill(game, 40, 1);
     expect(game.oxygen).toBe(100);
 
     startLevel(game);
     expect(game.repairs).toBe(0);
     failRepair(game);
     expect(game.oxygen).toBe(90);
+  });
+
+  it('warns when it is low, more often each time, and never after the last repair', () => {
+    const warn = (oxygen, repairs = 0) => getWarningSeconds({ ...createGame(), oxygen, repairs });
+    expect(warn(31)).toBe(Infinity);
+    expect(warn(30)).toBe(4);
+    expect(warn(10)).toBe(2);
+    expect(warn(10, TOTAL_REPAIRS)).toBe(Infinity);
   });
 
   it('stops going down only after the last repair', () => {

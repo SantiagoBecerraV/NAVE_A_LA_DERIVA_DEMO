@@ -1,14 +1,24 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { canUse, getWalkDirection, movePlayer } from './movement.js';
+import {
+  canUse,
+  createStamina,
+  getWalkDirection,
+  movePlayer,
+  RUN_SPEED,
+  updateStamina,
+  WALK_SPEED,
+} from './movement.js';
 
 const EYE_HEIGHT = 1.65;
-const SPEED = 3.5; // meters per second
+const STEP_LENGTH = 1.55; // meters between two footsteps
 
-export function createPlayer(camera, canvas, start, colliders) {
+export function createPlayer(camera, canvas, start, colliders, play) {
   const controls = new PointerLockControls(camera, canvas);
   const keys = new Set();
   const angles = new THREE.Euler(0, 0, 0, 'YXZ');
+  const stamina = createStamina();
+  let walked = 0; // meters since the last footstep
 
   camera.position.set(start.x, EYE_HEIGHT, start.z);
 
@@ -43,15 +53,26 @@ export function createPlayer(camera, canvas, start, colliders) {
 
   function update(seconds) {
     const direction = getWalkDirection(keys, getYaw());
-    const distance = SPEED * seconds;
+    const isMoving = direction.x !== 0 || direction.z !== 0;
+    const wasTired = stamina.isTired;
+    const isRunning = updateStamina(stamina, isMoving && (keys.has('ShiftLeft') || keys.has('ShiftRight')), seconds);
+    if (stamina.isTired && !wasTired) play('tired');
+
+    const distance = (isRunning ? RUN_SPEED : WALK_SPEED) * seconds;
     const step = { x: direction.x * distance, z: direction.z * distance };
     const next = movePlayer(camera.position, step, colliders);
+    // Against a wall there are no footsteps.
+    walked += Math.hypot(next.x - camera.position.x, next.z - camera.position.z);
     camera.position.x = next.x;
     camera.position.z = next.z;
+    if (walked < STEP_LENGTH) return;
+    walked = 0;
+    play('step', isRunning);
   }
 
   return {
     controls,
+    stamina,
     lockMouse,
     setSensitivity,
     update,

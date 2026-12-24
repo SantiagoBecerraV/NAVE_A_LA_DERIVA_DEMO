@@ -32,7 +32,7 @@ describe('opening scene', () => {
   });
 
   it('has an audio file for every line of the ship', () => {
-    for (const { id } of LINES) expect(existsSync(new URL(`../src/intro/voice/${id}.mp3`, import.meta.url)), id).toBe(true);
+    for (const { id } of LINES) expect(existsSync(new URL(`../src/sound/voice/${id}.mp3`, import.meta.url)), id).toBe(true);
   });
 
   it('has every event inside the scene', () => {

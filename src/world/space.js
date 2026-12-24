@@ -145,7 +145,9 @@ function createRocks() {
 
 // Everything outside the windows. It moves slowly, because the ship is drifting.
 export function createSpace(scene) {
+  const view = new THREE.Group(); // turns to put the planet in another place
   const space = new THREE.Group();
+  view.add(space);
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(400, 32, 24),
     new THREE.MeshBasicMaterial({ map: createNebulaTexture(), side: THREE.BackSide, toneMapped: false }),
@@ -161,9 +163,14 @@ export function createSpace(scene) {
   const crashRock = new THREE.Mesh(createRockGeometry(3), createRockMaterial());
   crashRock.scale.setScalar(1.9);
   crashRock.visible = false;
-  scene.add(space, rocks.mesh, crashRock);
+  scene.add(view, rocks.mesh, crashRock);
 
   return {
+    // The direction where the player sees the planet, or nothing for the side windows of the first room.
+    setPlanet(direction = PLANET_POSITION) {
+      const from = PLANET_POSITION.clone().normalize();
+      view.quaternion.setFromUnitVectors(from, direction.clone().normalize());
+    },
     // From 0 (far) to 1 (at the window). At both ends it is not visible.
     setRock(progress) {
       crashRock.visible = progress > 0 && progress < 1;

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canUse, getWalkDirection, movePlayer, PLAYER_RADIUS } from '../src/world/movement.js';
+import {
+  canUse,
+  createStamina,
+  getWalkDirection,
+  movePlayer,
+  PLAYER_RADIUS,
+  updateStamina,
+} from '../src/world/movement.js';
 
 describe('getWalkDirection', () => {
   it.each([
@@ -79,7 +86,44 @@ describe('movePlayer', () => {
     });
   });
 
+  it('slides along a diagonal wall without crossing it', () => {
+    const wall = { x: 0, z: 0, toX: 4, toZ: -4, radius: 0.1 };
+    let position = { x: 1, z: 1 };
+    for (let i = 0; i < 100; i++) position = movePlayer(position, { x: 0, z: -0.26 }, [wall]);
+    expect(position.x).toBeGreaterThan(3.9);
+    // It went along the wall and passed its end.
+    expect(position.z).toBeLessThan(-4);
+
+    let stopped = { x: 2, z: 0 };
+    for (let i = 0; i < 100; i++) stopped = movePlayer(stopped, { x: -0.18, z: -0.18 }, [wall]);
+    expect((stopped.x + stopped.z) / Math.SQRT2).toBeCloseTo(0.1 + PLAYER_RADIUS);
+  });
+
   it('slides along a wall', () => {
     expect(movePlayer(nearWall, { x: 0.1, z: -0.1 }, [wall])).toEqual({ x: 0.1, z: nearWall.z });
+  });
+});
+
+describe('stamina', () => {
+  const hold = (stamina, wantsToRun, seconds) => {
+    let secondsRunning = 0;
+    for (let i = 0; i < seconds * 100; i++) if (updateStamina(stamina, wantsToRun, 0.01)) secondsRunning += 0.01;
+    return secondsRunning;
+  };
+
+  it('ends after three seconds, and then the player has to rest before running again', () => {
+    const stamina = createStamina();
+    expect(hold(stamina, true, 3.05)).toBeCloseTo(3, 1);
+    expect(stamina.isTired).toBe(true);
+    expect(hold(stamina, true, 1.5)).toBe(0);
+    expect(hold(stamina, true, 2)).toBeGreaterThan(0.5);
+  });
+
+  it('comes back when the player does not run', () => {
+    const stamina = createStamina();
+    hold(stamina, true, 1.5);
+    expect(stamina.energy).toBeCloseTo(0.5);
+    hold(stamina, false, 3.1);
+    expect(stamina.energy).toBe(1);
   });
 });

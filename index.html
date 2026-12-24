@@ -25,6 +25,10 @@
         <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
         <span>100 %</span>
       </div>
+      <div id="energy">
+        <b>Energía</b>
+        <meter min="0" max="1" value="1" aria-label="Energía para correr"></meter>
+      </div>
       <p class="objective"></p>
     </div>
     <!-- Appears at the start of each level and goes away by itself. -->
@@ -72,6 +76,7 @@
             <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Caminar</dd></div>
             <div><dt><kbd>Mouse</kbd></dt><dd>Mirar</dd></div>
             <div><dt><kbd>E</kbd></dt><dd>Usar una terminal</dd></div>
+            <div><dt><kbd>Shift</kbd></dt><dd>Correr</dd></div>
             <div><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></div>
           </dl>
           <label class="slider">
@@ -115,11 +120,20 @@
               <p id="terminal-challenge"></p>
             </section>
           </div>
-          <details id="hint">
-            <summary></summary>
-            <p>Un ejemplo parecido, no la solución:</p>
-            <pre id="terminal-example"></pre>
-          </details>
+          <!-- With the same name, only one can be open at a time. -->
+          <div id="hints">
+            <details id="hint" name="hint">
+              <summary><span>Ver pista</span><span>Ocultar pista</span></summary>
+              <p>Un ejemplo parecido, no la solución:</p>
+              <pre id="terminal-example"></pre>
+            </details>
+            <!-- Appears after opening the first one, in the puzzles that have steps. -->
+            <details id="steps-hint" name="hint" hidden>
+              <summary><span>Ver pista paso a paso</span><span>Ocultar pista paso a paso</span></summary>
+              <p>Pista: qué tienes que escribir, en orden.</p>
+              <ol id="terminal-steps"></ol>
+            </details>
+          </div>
         </div>
         <div id="editor-frame">
           <p id="file-name"></p>

@@ -1,0 +1,144 @@
+// The sounds of the game after the opening scene.
+export function createGameSounds({ playNoise, playTone }) {
+  // Metal that hits metal
+  function playClunk(delay, loudness) {
+    playNoise('lowpass', 380, { loudness, attack: 0.004, seconds: 0.28, delay });
+    playTone('sine', 95, { to: 45, loudness: loudness * 0.7, attack: 0.004, seconds: 0.25, delay });
+  }
+
+  // Notes one after another, like a bell
+  function playNotes(notes, { gap, loudness, seconds, delay = 0 }) {
+    notes.forEach((note, i) => {
+      playTone('triangle', note, { loudness, seconds, delay: delay + i * gap });
+      playTone('sine', note * 2, { loudness: loudness * 0.4, seconds: seconds * 0.7, delay: delay + i * gap });
+    });
+  }
+
+  return {
+    // Terminals
+    openTerminal: () => playTone('sine', 660, { to: 990, loudness: 0.18, seconds: 0.25 }),
+    correct: () => playNotes([659, 988, 1319], { gap: 0.1, loudness: 0.24, seconds: 0.5 }),
+    wrong() {
+      playTone('triangle', 311, { loudness: 0.34, seconds: 0.22 });
+      playTone('triangle', 220, { loudness: 0.38, seconds: 0.45, delay: 0.17 });
+    },
+
+    // Repairs of level 1. They come after the notes of "correct".
+    lights() {
+      // Three lamps turn on, one after another, and stay with their electric hum.
+      for (const delay of [0.6, 0.95, 1.2]) {
+        playNoise('bandpass', 2400, { loudness: 0.9, attack: 0.002, seconds: 0.09, delay });
+        playTone('square', 120, { loudness: 0.14, attack: 0.005, seconds: 0.2, delay });
+      }
+      playTone('sawtooth', 120, { loudness: 0.08, attack: 0.1, hold: 0.7, seconds: 1.7, delay: 1.3 });
+      playTone('sine', 1900, { to: 2500, loudness: 0.025, attack: 0.2, seconds: 1.2, delay: 1.25 });
+    },
+    alarm() {
+      // The siren loses its power, and then a calm note.
+      playTone('sawtooth', 587, { to: 70, loudness: 0.17, attack: 0.05, seconds: 1.3, delay: 0.55 });
+      playNotes([392, 523], { gap: 0.22, loudness: 0.18, seconds: 0.8, delay: 1.8 });
+    },
+
+    // Repairs of level 2. Each one lasts as long as its movement.
+    rod() {
+      playNoise('bandpass', 900, { to: 350, loudness: 0.5, attack: 0.08, hold: 0.8, seconds: 1.15 });
+      playTone('sawtooth', 150, { to: 62, loudness: 0.09, attack: 0.05, hold: 0.8, seconds: 1.15 });
+      playClunk(1.15, 0.9);
+      playTone('sine', 415, { loudness: 0.1, seconds: 1.1, delay: 1.16 });
+      playTone('sine', 1093, { loudness: 0.05, seconds: 0.8, delay: 1.16 });
+    },
+    // One note for each rod, higher every time
+    count: (number) => playNotes([[392, 440, 523, 587, 784][number - 1]], { gap: 0, loudness: 0.28, seconds: 0.7 }),
+    cooling() {
+      playNoise('bandpass', 3600, { to: 2400, loudness: 0.16, attack: 0.2, hold: 2.4, seconds: 4 });
+      playNoise('bandpass', 700, { to: 180, loudness: 0.35, attack: 0.3, hold: 1.5, seconds: 4 });
+      playTone('triangle', 330, { to: 82, loudness: 0.18, attack: 0.2, hold: 2, seconds: 4 });
+      playNotes([262, 392, 523], { gap: 0.16, loudness: 0.13, seconds: 1.4, delay: 3.8 });
+    },
+
+    // Doors. They last 1.5 seconds, like the movement.
+    doorOpens() {
+      playClunk(0, 0.5);
+      playNoise('bandpass', 3400, { loudness: 0.22, attack: 0.03, seconds: 0.5, delay: 0.04 });
+      playNoise('bandpass', 420, { loudness: 0.3, attack: 0.15, hold: 1, seconds: 1.45 });
+      playTone('sawtooth', 58, { to: 88, loudness: 0.1, attack: 0.1, hold: 1, seconds: 1.45 });
+      playClunk(1.42, 0.55);
+    },
+    doorCloses() {
+      playNoise('bandpass', 420, { loudness: 0.3, attack: 0.1, hold: 1.1, seconds: 1.45 });
+      playTone('sawtooth', 88, { to: 55, loudness: 0.1, attack: 0.1, hold: 1.1, seconds: 1.45 });
+      playClunk(1.42, 1);
+      playNoise('bandpass', 3400, { loudness: 0.2, attack: 0.02, seconds: 0.6, delay: 1.5 });
+    },
+
+    // Airlock
+    spray() {
+      playNoise('bandpass', 4200, { to: 2800, loudness: 0.19, attack: 0.12, hold: 3, seconds: 4.2 });
+      playNoise('bandpass', 750, { to: 1100, loudness: 0.2, attack: 0.3, hold: 2.8, seconds: 4.2 });
+      // It goes up like the oxygen.
+      playTone('sine', 196, { to: 392, loudness: 0.09, attack: 0.4, hold: 3, seconds: 4 });
+    },
+    refilled: () => playNotes([523, 784], { gap: 0.18, loudness: 0.16, seconds: 1 }),
+
+    // Player
+    step(isRunning) {
+      const loudness = isRunning ? 1.5 : 1;
+      // Each step is a bit different.
+      playNoise('lowpass', 420 + Math.random() * 140, { loudness, attack: 0.004, seconds: 0.15 });
+      playNoise('bandpass', 1500 + Math.random() * 500, { loudness: loudness * 0.16, attack: 0.003, seconds: 0.08 });
+    },
+    // Two short breaths
+    tired() {
+      playNoise('bandpass', 1300, { to: 800, loudness: 0.45, attack: 0.15, seconds: 0.5 });
+      playNoise('bandpass', 1000, { to: 600, loudness: 0.4, attack: 0.15, seconds: 0.6, delay: 0.6 });
+    },
+    lowOxygen() {
+      for (const delay of [0, 0.16]) playTone('square', 880, { loudness: 0.1, attack: 0.005, seconds: 0.12, delay });
+      // A heartbeat
+      for (const delay of [0.3, 0.52]) playTone('sine', 70, { to: 42, loudness: 0.5, attack: 0.01, seconds: 0.18, delay });
+    },
+    lost() {
+      playTone('sawtooth', 220, { to: 28, loudness: 0.2, attack: 0.02, seconds: 2 });
+      playNoise('lowpass', 500, { to: 60, loudness: 0.5, attack: 0.05, seconds: 2.2 });
+    },
+  };
+}
+
+// The sounds that never stop: the engine of the ship and the hum of the reactor.
+export function createHum(context, output, { createFilter, createNoise }) {
+  function createGain(value) {
+    const gain = context.createGain();
+    gain.gain.value = value;
+    return gain;
+  }
+
+  const connect = (...nodes) => nodes.reduce((from, to) => from.connect(to));
+  const engine = createNoise();
+  connect(engine, createFilter('lowpass', 280), createGain(0.22), output);
+
+  const loudness = createGain(0);
+  const filter = createFilter('lowpass', 200);
+  connect(filter, loudness, output);
+  // Two notes that are almost equal: together they go up and down slowly.
+  const voices = [1, 1.013].map((detune) => {
+    const voice = context.createOscillator();
+    voice.type = 'sawtooth';
+    voice.connect(filter);
+    return { voice, detune };
+  });
+
+  engine.start();
+  for (const { voice } of voices) voice.start();
+
+  // Both go from 0 to 1. A hot reactor sounds higher and rougher.
+  let lastChange = 0;
+  return function setReactor({ loudness: value, heat }) {
+    // Ten changes per second are enough to sound smooth.
+    if (context.currentTime < lastChange + 0.1) return;
+    lastChange = context.currentTime;
+    const change = (parameter, target) => parameter.setTargetAtTime(target, context.currentTime, 0.15);
+    change(loudness.gain, value * 0.06);
+    change(filter.frequency, 150 + heat * 380);
+    for (const { voice, detune } of voices) change(voice.frequency, (46 + heat * 24) * detune);
+  };
+}

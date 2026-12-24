@@ -1,9 +1,10 @@
-// Steam and sparks. Their shape depends only on the seconds since they started.
+// Steam and sparks
 import * as THREE from 'three';
-import { createGlowTexture } from '../world/textures.js';
+import { createGlowTexture, createSmokeTexture } from './textures.js';
 
 const random = (from, to) => from + Math.random() * (to - from);
 
+// The steam of the capsule. Its shape depends only on the seconds since it started, and so do the sparks.
 export function createSteam(scene) {
   const SECONDS = 3.2;
   const map = createGlowTexture();
@@ -63,5 +64,46 @@ export function createSparks(scene, [x, y, z]) {
     });
     geometry.attributes.position.needsUpdate = true;
     sparks.material.opacity = 1 - seconds / SECONDS;
+  };
+}
+
+// Steam that keeps coming out of some nozzles while it is on. "fall" is how many meters it goes down.
+export function createSpray(scene, nozzles, { fall, size }) {
+  const SECONDS = 1.7;
+  const PUFFS = 11; // of each nozzle
+  const map = createSmokeTexture();
+  let isOn = false;
+  const puffs = nozzles.flatMap((nozzle) =>
+    Array.from({ length: PUFFS }, (_, i) => {
+      const rotation = random(0, Math.PI * 2);
+      const material = new THREE.SpriteMaterial({ map, color: 0xe6f3f7, transparent: true, depthWrite: false, rotation });
+      const sprite = new THREE.Sprite(material);
+      sprite.visible = false;
+      scene.add(sprite);
+      // The first ones wait their turn, so the steam never stops.
+      return { sprite, nozzle, age: -i / PUFFS, sideX: random(-0.4, 0.4), sideZ: random(-0.4, 0.4) };
+    }),
+  );
+
+  return {
+    setOn(value) {
+      isOn = value;
+    },
+    update(seconds) {
+      for (const puff of puffs) {
+        const { sprite, nozzle, sideX, sideZ } = puff;
+        if (!isOn && !sprite.visible) continue;
+        puff.age += seconds / SECONDS;
+        if (puff.age < 0) continue;
+        // At the end it starts again from the nozzle, but only while the steam is on.
+        sprite.visible = isOn || puff.age < 1;
+        puff.age %= 1;
+        // Fast at the nozzle, slow near the floor
+        const way = 1 - (1 - puff.age) ** 2;
+        sprite.position.set(nozzle[0] + sideX * way, nozzle[1] - fall * way, nozzle[2] + sideZ * way);
+        sprite.scale.setScalar(size * (0.15 + way));
+        sprite.material.opacity = 0.9 * Math.min(1, puff.age * 12) * (1 - puff.age);
+      }
+    },
   };
 }

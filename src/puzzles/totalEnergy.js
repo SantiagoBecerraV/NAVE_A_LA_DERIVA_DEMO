@@ -10,6 +10,12 @@ for (let i = 0; i < names.length; i++) {
   letters += names[i].length;
 }
 // letters is 12`,
+  steps: [
+    'Ponte en la línea vacía que está debajo del comentario, dentro de las llaves del `for`.',
+    'Escribe `total` y después `+=`. Ese signo significa: súmale esto a lo que ya tenías.',
+    'Después de `+=` escribe `rods` y, entre corchetes, la letra `i`: es la barra de esta vuelta. Termina con punto y coma.',
+    'Sube a la línea del `for` y borra el 3. En su lugar escribe `rods`, un punto y `length`. No cambies el signo `<`.',
+  ],
   success: 'El medidor ya cuenta todas las barras. La terminal del núcleo, frente al reactor, tiene energía.',
   functionName: 'getTotalEnergy',
   starterCode: `function getTotalEnergy(rods) {

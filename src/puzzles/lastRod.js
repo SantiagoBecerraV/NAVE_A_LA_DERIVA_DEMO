@@ -8,6 +8,13 @@ export const lastRodPuzzle = {
 colors[0];     // "red"
 colors[2];     // "blue"
 colors.length; // 3`,
+  // The second hint: what to write, without the code.
+  steps: [
+    'Solo tienes que cambiar lo que está entre los corchetes de `rods[0]`. Ese número es la posición que se lee.',
+    'Borra el 0. En su lugar escribe `rods`, un punto y `length`: así sabes cuántas barras hay.',
+    'Las posiciones empiezan en 0. Con 3 barras, la última está en la posición 2: siempre una menos que la cantidad.',
+    'Por eso, sin salir de los corchetes, réstale 1 a lo que acabas de escribir.',
+  ],
   success: 'La última barra encajó en su sitio. La terminal del medidor, al otro lado de la sala, tiene energía.',
   functionName: 'getLastRod',
   starterCode: `function getLastRod(rods) {

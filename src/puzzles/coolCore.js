@@ -11,6 +11,13 @@ while (water > 0) {
   glasses += 1;
 }
 // glasses is 5`,
+  steps: [
+    'En el lugar del comentario escribe `while`. Entre paréntesis va la condición: `temperature`, el signo `>` y el número 300.',
+    'Abre una llave `{`. Todo lo que escribas antes de cerrarla se repite.',
+    'Primera línea de adentro: escribe `temperature`, después `-=` y el número 50. Ese signo significa: quítale esto.',
+    'Segunda línea de adentro: haz lo mismo con `discharges`, pero con `+=` y el número 1.',
+    'Cierra la llave `}`. No toques el `return`: ya devuelve cuántas descargas contaste.',
+  ],
   success: 'El núcleo se está enfriando. La salida, detrás del reactor, se está abriendo.',
   functionName: 'coolCore',
   starterCode: `function coolCore(temperature) {

@@ -7,17 +7,21 @@ import {
   FAILURE_COST,
   failRepair,
   getTimeLeft,
+  getWarningSeconds,
   refill,
   startLevel,
   TOTAL_REPAIRS,
 } from './game/game.js';
 import { LEVELS } from './game/levels.js';
 import { createIntro } from './intro/intro.js';
-import { createSound } from './intro/sound.js';
+import { createSound } from './sound/sound.js';
 import { createTerminal } from './terminal/terminal.js';
 import { createPlayer } from './world/player.js';
 import { START_POSITION } from './world/room.js';
 import { createShip } from './world/ship.js';
+
+const REFILL_SECONDS = 4; // of steam in the airlock
+const SILENCE = { loudness: 0, heat: 0 };
 
 const canvas = document.querySelector('#scene');
 const menu = document.querySelector('#menu');
@@ -34,6 +38,7 @@ const prompt = document.querySelector('#prompt');
 const noPower = document.querySelector('#no-power');
 const objectives = document.querySelectorAll('.objective');
 const oxygenDisplays = document.querySelectorAll('.oxygen');
+const energy = document.querySelector('#energy');
 const ending = document.querySelector('#ending');
 const levelSign = document.querySelector('#level-sign');
 
@@ -68,12 +73,12 @@ environment.dispose();
 const askedLevel = Number(new URLSearchParams(location.search).get('nivel')) - 1;
 let level = LEVELS[askedLevel] ? askedLevel : 0; // the first one is 0
 
-const ship = createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)));
+const sound = createSound();
+const ship = createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)), sound.play);
 // Every level but the first one starts in the airlock before it.
 const start = level === 0 ? START_POSITION : { x: 0, z: ship.airlocks[level - 1].middleZ };
-const player = createPlayer(camera, canvas, start, ship.colliders);
+const player = createPlayer(camera, canvas, start, ship.colliders, sound.play);
 
-const sound = createSound();
 const intro = createIntro({
   camera,
   canvas,
@@ -86,7 +91,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const game = createGame();
 let terminalIsOpen = false;
-let isInAirlock = false;
+let crossing = null; // inside an airlock: the oxygen at the start, and the seconds of steam
+let sinceWarning = 0; // seconds since the last warning of low oxygen
 let isNewLevel = false; // its sign was not on the screen yet
 let isShipOver = false; // there are no more levels
 
@@ -140,26 +146,36 @@ function showSign(title, text) {
 // Hiding it lets the animation start again the next time.
 levelSign.addEventListener('animationend', () => (levelSign.hidden = true));
 
-// Between two levels: the door closes behind the player, the tank fills and the next door opens.
+// Between two levels: the door closes behind the player, the steam fills the tank and the next door opens.
 function crossAirlock(seconds) {
   if (isShipOver) return;
   const airlock = ship.airlocks[level];
-  if (!isInAirlock) {
+  if (!crossing) {
     if (game.repairs < TOTAL_REPAIRS || camera.position.z > airlock.middleZ) return;
-    isInAirlock = true;
+    crossing = { oxygen: game.oxygen, seconds: 0 };
     airlock.entry.close();
-    showObjective('Esclusa: recargando oxígeno');
+    showObjective('Esclusa: cerrando la puerta');
   }
-  refill(game, seconds);
-  if (game.oxygen < 100 || !airlock.entry.isClosed()) return;
+  if (!airlock.entry.isClosed()) return;
+  if (crossing.seconds === 0) {
+    airlock.setSpray(true);
+    sound.play('spray');
+    showObjective('Esclusa: limpieza y recarga de oxígeno');
+  }
+  crossing.seconds += seconds;
+  const progress = Math.min(1, crossing.seconds / REFILL_SECONDS);
+  refill(game, crossing.oxygen, progress);
+  if (progress < 1) return;
 
+  airlock.setSpray(false);
+  sound.play('refilled');
+  crossing = null;
   if (!LEVELS[level + 1]) {
     isShipOver = true;
     showSign('Continuará', 'Taller del robot');
     showObjective('El nivel 3 está en construcción');
     return;
   }
-  isInAirlock = false;
   level += 1;
   history.replaceState(null, '', `?nivel=${level + 1}`);
   enterLevel();
@@ -168,6 +184,7 @@ function crossAirlock(seconds) {
 
 const terminal = createTerminal({
   onSolved(puzzle) {
+    sound.play('correct');
     if (game.status !== 'playing' || isRepaired(puzzle)) return;
     ship.rooms[level].repair(game.repairs);
     ship.rooms[level].setTerminal(game.repairs, 'repaired');
@@ -176,6 +193,7 @@ const terminal = createTerminal({
   },
   // Returns the text that explains the consequence.
   onFailed(puzzle) {
+    sound.play('wrong');
     if (isRepaired(puzzle)) return '';
     failRepair(game);
     return `\nPierdes ${FAILURE_COST} % de oxígeno.`;
@@ -234,6 +252,7 @@ player.controls.addEventListener('lock', () => {
   startButton.textContent = 'Continuar';
   message.textContent = '';
   menu.hidden = true;
+  sound.start();
   intro.play();
   if (reducedMotion.matches && !intro.isDone()) intro.skip();
   showGameDisplays();
@@ -244,7 +263,9 @@ function showGameDisplays() {
   hud.hidden = !intro.isDone();
   crosshair.hidden = !intro.isDone();
   player.controls.enabled = intro.isDone();
-  if (!intro.isDone() || !isNewLevel) return;
+  if (!intro.isDone()) return;
+  sound.startGame();
+  if (!isNewLevel) return;
   isNewLevel = false;
   showSign(`Nivel ${level + 1}`, LEVELS[level].name);
 }
@@ -257,8 +278,8 @@ document.addEventListener('keydown', (event) => {
 });
 
 player.controls.addEventListener('unlock', () => {
-  intro.pause();
   menu.hidden = terminalIsOpen || game.status !== 'playing';
+  if (!menu.hidden) sound.pause();
   crosshair.hidden = true;
   prompt.hidden = true;
   noPower.hidden = true;
@@ -275,6 +296,7 @@ document.addEventListener('keyup', (event) => {
   const index = findTerminal();
   if (index === -1 || index > game.repairs) return;
   terminalIsOpen = true;
+  sound.play('openTerminal');
   player.controls.unlock();
   terminal.open(LEVELS[level].puzzles[index]);
 });
@@ -282,6 +304,7 @@ document.addEventListener('keyup', (event) => {
 // Browsers block a new capture for about a second after Esc.
 document.addEventListener('pointerlockerror', () => {
   menu.hidden = false;
+  sound.pause();
   message.textContent = 'El navegador no pudo capturar el mouse. Espera un segundo y vuelve a intentarlo. Si sigue igual, abre el juego en Chrome o Edge.';
 });
 
@@ -298,7 +321,25 @@ function showOxygen() {
   }
 }
 
+let shownEnergy = 1;
+
+function showEnergy({ energy: value, isTired }) {
+  if (value === shownEnergy) return;
+  shownEnergy = value;
+  energy.querySelector('meter').value = value;
+  energy.dataset.tired = isTired;
+}
+
+function useOxygen(seconds) {
+  breathe(game, seconds);
+  sinceWarning += seconds;
+  if (sinceWarning < getWarningSeconds(game)) return;
+  sinceWarning = 0;
+  sound.play('lowOxygen');
+}
+
 function endGame() {
+  sound.play('lost');
   document.querySelector('#ending-text').textContent =
     `Averías reparadas: ${game.repairs} de ${TOTAL_REPAIRS}. Lee la pista de cada error antes de volver a ejecutar.`;
   player.controls.unlock();
@@ -327,11 +368,10 @@ function update(elapsed) {
   if (isPlaying) {
     player.update(seconds);
     ship.rooms[level].update?.(seconds);
-    for (const { entry, exit } of ship.airlocks) {
-      entry.update(seconds);
-      exit.update(seconds);
-    }
+    for (const airlock of ship.airlocks) airlock.update(seconds);
     crossAirlock(seconds);
+    showEnergy(player.stamina);
+    sound.setReactor(ship.rooms[level].getHum?.(camera.position) ?? SILENCE);
     const index = findTerminal();
     prompt.hidden = index === -1 || index > game.repairs;
     noPower.hidden = index <= game.repairs;
@@ -339,9 +379,9 @@ function update(elapsed) {
 
   // Reading a terminal uses oxygen too, but not while another window has the focus.
   // It uses real time, so it goes down at the same speed on slow computers.
-  if (isPlaying || (terminalIsOpen && document.hasFocus())) breathe(game, elapsed);
+  if (isPlaying || (terminalIsOpen && document.hasFocus())) useOxygen(elapsed);
   showOxygen();
-  ship.rooms[level].setDanger?.(1 - game.oxygen / 100);
+  ship.setDanger(1 - game.oxygen / 100);
 
   if (game.status === 'lost') endGame();
 }
@@ -352,6 +392,6 @@ renderer.setAnimationLoop((time) => {
   const elapsed = Math.min(Math.max(time - lastTime, 0) / 1000, 1);
   lastTime = time;
   if (!ending.open) update(elapsed);
-  if (!reducedMotion.matches) ship.rooms[level].animate?.(time / 1000);
+  if (!reducedMotion.matches) ship.animate(time / 1000, level);
   renderer.render(scene, camera);
 });

@@ -1,0 +1,87 @@
+// The voice of the ship comes from audio files. The other sounds are made with code.
+import { createGameSounds, createHum } from './gameSounds.js';
+import { createIntroSounds } from './introSounds.js';
+import { createEcho, createSpeaker } from './speaker.js';
+import { createTools } from './tools.js';
+
+const voiceFiles = import.meta.glob('./voice/*.mp3', { eager: true, query: '?url', import: 'default' });
+
+export function createSound() {
+  let context = null;
+  let output = null;
+  let introOutput = null; // the opening scene has its own volume, to turn it off at its end
+  let speaker = null;
+  let introSounds = {};
+  let gameSounds = {};
+  let setReactor = null;
+  let volume = 1;
+  let voice = null;
+  const clips = {};
+  // Downloaded before the game starts, so the first line is ready on time.
+  const downloads = Object.entries(voiceFiles).map(async ([path, url]) => {
+    const id = path.match(/(\w+)\.mp3$/)[1];
+    return { id, data: await (await fetch(url)).arrayBuffer() };
+  });
+
+  function createOutput(value, next) {
+    const gain = context.createGain();
+    gain.gain.value = value;
+    gain.connect(next);
+    return gain;
+  }
+
+  // Browsers only allow sound after a click, so nothing exists before this. It also continues after a pause.
+  function start() {
+    if (context) {
+      context.resume();
+      return;
+    }
+    context = new AudioContext();
+    output = createOutput(volume, context.destination);
+    introOutput = createOutput(1, output);
+    speaker = createSpeaker(context, introOutput);
+    introSounds = createIntroSounds(context, createTools(context, introOutput), speaker);
+    for (const download of downloads) {
+      download
+        .then(async ({ id, data }) => {
+          clips[id] = await context.decodeAudioData(data);
+        })
+        .catch((error) => console.error('No se pudo cargar una voz.', error));
+    }
+  }
+
+  return {
+    start,
+    pause: () => context?.suspend(),
+    // The opening scene fades out, and the ship starts to hum.
+    startGame() {
+      if (setReactor) return;
+      introOutput.gain.setValueAtTime(1, context.currentTime);
+      introOutput.gain.linearRampToValueAtTime(0, context.currentTime + 0.4);
+      const tools = createTools(context, createEcho(context, output));
+      gameSounds = createGameSounds(tools);
+      setReactor = createHum(context, output, tools);
+    },
+    playIntro(name) {
+      // The hit cuts the last word.
+      if (name === 'impact') voice?.stop();
+      introSounds[name]();
+    },
+    // Before the game starts there are no sounds, so this does nothing.
+    play: (name, detail) => gameSounds[name]?.(detail),
+    // Loudness and heat, from 0 to 1.
+    setReactor: (hum) => setReactor?.(hum),
+    setVolume(value) {
+      volume = value;
+      if (output) output.gain.value = value;
+    },
+    // If a file did not load, the text is on the screen anyway.
+    say(id) {
+      if (!clips[id]) return;
+      voice = context.createBufferSource();
+      voice.buffer = clips[id];
+      voice.connect(speaker);
+      voice.start();
+    },
+  };
+}

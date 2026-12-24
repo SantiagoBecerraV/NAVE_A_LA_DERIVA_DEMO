@@ -26,6 +26,7 @@ Para empezar directamente en el nivel 2, abre `http://localhost:5173/?nivel=2`.
 
 - **WASD:** caminar
 - **Mouse:** mirar
+- **Shift:** correr mientras lo mantienes, hasta que se acaba la energía
 - **E:** usar una terminal cercana
 - **Esc:** pausar y ajustar la sensibilidad del mouse y el volumen
 - **Espacio:** saltar la escena inicial
@@ -39,8 +40,8 @@ npm run build
 
 ## Voz de la nave
 
-Las cinco frases de la escena inicial se crearon con [ElevenLabs](https://elevenlabs.io) (elevenlabs.io), con el modelo `eleven_v4` y la voz "LUISA - PRESENTADORA NOTICIAS", y están guardadas en `src/intro/voice`. El juego no se conecta a ElevenLabs ni usa claves.
+Las cinco frases de la escena inicial se crearon con [ElevenLabs](https://elevenlabs.io) (elevenlabs.io), con el modelo `eleven_v4` y la voz "LUISA - PRESENTADORA NOTICIAS", y están guardadas en `src/sound/voice`. El juego no se conecta a ElevenLabs ni usa claves.
 
-El sonido de robot, de altavoz y de pasillo se hace con código en `src/intro/speaker.js`.
+El sonido de robot, de altavoz y de pasillo se hace con código en `src/sound/speaker.js`.
 
 Los audios se crearon con el plan gratis: no permite uso comercial y pide mencionar a ElevenLabs en el título al publicarlos.

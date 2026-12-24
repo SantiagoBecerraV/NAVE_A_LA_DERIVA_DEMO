@@ -11,7 +11,6 @@ import {
   addPowerCabinet,
   addSupplies,
 } from './props.js';
-import { createSpace } from './space.js';
 import { createCrackTexture, createEmergencyTexture, createMapTexture } from './textures.js';
 
 const WIDTH = 10;
@@ -203,12 +202,11 @@ function createLights({ box, lamp, materials }, group, scene) {
 }
 
 // Builds the room. Returns the boxes the player cannot walk through and the parts that react to repairs.
-export function createRoom(scene, colliders, materials, titles) {
+export function createRoom(scene, colliders, materials, titles, space, play) {
   const group = new THREE.Group();
   scene.add(group);
   const builder = createBuilder(group, colliders, materials);
 
-  const space = createSpace(group);
   const crack = addHull(builder);
   addDoorWall(builder, WIDTH, HEIGHT, ROOM_END - WALL / 2);
   builder.label('Salida al reactor', [2.1, 0.28], [0, 2.86, -5.765], undefined, { background: '#17393f', color: '#f3ead6' });
@@ -237,11 +235,15 @@ export function createRoom(scene, colliders, materials, titles) {
     terminals: TERMINAL_POSITIONS,
     // The third repair opens the door, and the door is part of the airlock.
     repair(index) {
-      if (index === 0) lights.setLevel(1);
-      if (index === 1) alarm.calm();
+      if (index === 0) {
+        lights.setLevel(1);
+        play('lights');
+      }
+      if (index === 1) {
+        alarm.calm();
+        play('alarm');
+      }
     },
-    // How close the ship is to the planet, from 0 to 1.
-    setDanger: space.setDanger,
     // For the opening scene
     setLights: lights.setLevel,
     setAlert: lights.setAlert,
@@ -253,9 +255,6 @@ export function createRoom(scene, colliders, materials, titles) {
     },
     setTerminal: (index, state) => consoles[index].setState(state),
     // Movement that is only decoration. Time in seconds.
-    animate(time) {
-      space.update(time);
-      alarm.update(time);
-    },
+    animate: alarm.update,
   };
 }

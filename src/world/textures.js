@@ -221,6 +221,24 @@ function drawCapsuleDoor(context, color, frame) {
   context.globalCompositeOperation = 'source-over';
 }
 
+// A cloud: many soft spots, with more of them in the middle.
+export function createSmokeTexture() {
+  return makeTexture(256, 256, (context) => {
+    for (let i = 0; i < 80; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = Math.random() * 78;
+      const radius = 26 + Math.random() * (100 - distance) * 0.5;
+      const x = 128 + Math.cos(angle) * distance;
+      const y = 128 + Math.sin(angle) * distance;
+      const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
+      gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 256, 256);
+    }
+  });
+}
+
 export function createCapsuleOutsideTexture() {
   return makeTexture(1024, 1024, (context) => {
     drawCapsuleDoor(context, '#d9d5c5', '#d9601f');

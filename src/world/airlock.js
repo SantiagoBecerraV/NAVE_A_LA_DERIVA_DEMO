@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COLORS } from './builder.js';
+import { createSpray } from './effects.js';
 
 const WALL = 0.3;
 const HALLWAY = 3;
@@ -11,13 +12,15 @@ const HALF_TURN = Math.PI / 2;
 // From the room before it to the room after it, with the two walls.
 export const AIRLOCK_LENGTH = HALLWAY + 2 * WALL;
 
-// A wall with a hole at the bottom center. Its middle is at the origin.
-export function createWallShape(width, height, holeWidth = DOOR_WIDTH, holeHeight = DOOR_HEIGHT) {
+// A wall with a hole at the bottom center. Its middle is at the origin. "cut" is the size of the diagonal corners of the hole.
+export function createWallShape(width, height, holeWidth = DOOR_WIDTH, holeHeight = DOOR_HEIGHT, cut = 0) {
   return new THREE.Shape()
     .moveTo(-width / 2, 0)
     .lineTo(-holeWidth / 2, 0)
-    .lineTo(-holeWidth / 2, holeHeight)
-    .lineTo(holeWidth / 2, holeHeight)
+    .lineTo(-holeWidth / 2, holeHeight - cut)
+    .lineTo(-holeWidth / 2 + cut, holeHeight)
+    .lineTo(holeWidth / 2 - cut, holeHeight)
+    .lineTo(holeWidth / 2, holeHeight - cut)
     .lineTo(holeWidth / 2, 0)
     .lineTo(width / 2, 0)
     .lineTo(width / 2, height)
@@ -32,7 +35,7 @@ export function addDoorWall({ plate, block, materials }, width, height, z) {
 }
 
 // The frame goes on the side of the room: 1 looks back (to the start of the ship) and -1 looks forward.
-function createDoor({ box, panel, pipe, lamp, block, materials }, scene, colliders, z, side) {
+function createDoor({ box, panel, pipe, lamp, block, materials }, scene, colliders, z, side, play) {
   // Level with the wall on both sides, so the player does not get caught in the frame.
   const barrier = block(0, z, DOOR_WIDTH, WALL);
   const turn = side === 1 ? 0 : Math.PI;
@@ -82,6 +85,8 @@ function createDoor({ box, panel, pipe, lamp, block, materials }, scene, collide
     },
     update(seconds) {
       if (progress === target) return;
+      if (progress === 0) play('doorOpens');
+      if (progress === 1) play('doorCloses');
       const step = seconds / DOOR_SECONDS;
       setOpen(target === 1 ? Math.min(1, progress + step) : Math.max(0, progress - step));
       // The way is free only when the door is fully open.
@@ -91,8 +96,8 @@ function createDoor({ box, panel, pipe, lamp, block, materials }, scene, collide
 }
 
 // The hallway between two rooms, with a door at each end. startZ is where the first room ends.
-export function createAirlock(builder, scene, colliders, startZ) {
-  const { panel, box, lamp, glow, block, materials } = builder;
+export function createAirlock(builder, scene, colliders, startZ, play) {
+  const { panel, box, pipe, lamp, glow, block, materials } = builder;
   const middleZ = startZ - AIRLOCK_LENGTH / 2;
 
   panel([DOOR_WIDTH, AIRLOCK_LENGTH], materials.path, [0, 0.004, middleZ], [-HALF_TURN, 0, 0]);
@@ -105,9 +110,26 @@ export function createAirlock(builder, scene, colliders, startZ) {
   }
   glow(COLORS.blue, 1, [0, 2.1, middleZ]);
 
+  // Two pipes on the ceiling, with the nozzles that clean the player and fill the tank
+  const nozzles = [];
+  for (const x of [-0.55, 0.55]) {
+    pipe(0.045, HALLWAY, materials.steel, [x, DOOR_HEIGHT - 0.06, middleZ], [HALF_TURN, 0, 0]);
+    for (const z of [-1, 0, 1]) {
+      pipe(0.06, 0.1, materials.orange, [x, DOOR_HEIGHT - 0.13, middleZ + z]);
+      nozzles.push([x, DOOR_HEIGHT - 0.18, middleZ + z]);
+    }
+  }
+  const spray = createSpray(scene, nozzles, { fall: 2.1, size: 1.8 });
+  const entry = createDoor(builder, scene, colliders, startZ - WALL / 2, 1, play);
+  const exit = createDoor(builder, scene, colliders, startZ - AIRLOCK_LENGTH + WALL / 2, -1, play);
+
   return {
     middleZ,
-    entry: createDoor(builder, scene, colliders, startZ - WALL / 2, 1),
-    exit: createDoor(builder, scene, colliders, startZ - AIRLOCK_LENGTH + WALL / 2, -1),
+    entry,
+    exit,
+    setSpray: spray.setOn,
+    update(seconds) {
+      for (const part of [entry, exit, spray]) part.update(seconds);
+    },
   };
 }

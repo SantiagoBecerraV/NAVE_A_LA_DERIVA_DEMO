@@ -65,7 +65,8 @@ export function createBuilder(scene, colliders, materials = createMaterials()) {
     },
 
     pipe(radius, length, material, position, rotation, parent) {
-      return add(new THREE.CylinderGeometry(radius, radius, length, 20), material, position, rotation, parent);
+      // Big ones need more sides to look round.
+      return add(new THREE.CylinderGeometry(radius, radius, length, radius > 0.4 ? 64 : 20), material, position, rotation, parent);
     },
 
     // A flat rectangle. Its texture is measured in meters, so it is never stretched.
