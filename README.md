@@ -13,6 +13,10 @@ npm run dev
 
 Abre la dirección que aparece en la terminal, normalmente `http://localhost:5173`.
 
+## Objetivo
+
+Repara la puerta antes de quedarte sin oxígeno. El oxígeno dura cinco minutos y cada reparación fallida cuesta un 10 %.
+
 ## Controles
 
 - **WASD:** caminar

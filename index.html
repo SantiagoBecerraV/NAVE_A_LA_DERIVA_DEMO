@@ -10,10 +10,16 @@
   <body>
     <canvas id="scene"></canvas>
     <div id="crosshair" hidden></div>
+    <div class="oxygen">
+      Oxígeno
+      <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
+      <span>100 %</span>
+    </div>
     <p id="prompt" hidden>Pulsa <kbd>E</kbd> para usar la terminal</p>
     <main id="menu">
       <h1>Nave a la deriva</h1>
-      <p>Despiertas solo en una nave dañada.</p>
+      <p>Despiertas solo en una nave dañada. Repara la puerta antes de quedarte sin oxígeno.</p>
+      <p>El oxígeno baja con el tiempo y con cada reparación fallida.</p>
       <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para caminar, mouse para mirar, <kbd>E</kbd> para usar terminales, <kbd>Esc</kbd> para pausar.</p>
       <label>
         Sensibilidad del mouse
@@ -25,6 +31,11 @@
     </main>
     <dialog id="terminal" aria-labelledby="terminal-title">
       <h2 id="terminal-title"></h2>
+      <div class="oxygen">
+        Oxígeno
+        <meter min="0" max="100" low="30" high="60" optimum="100" value="100" aria-label="Oxígeno"></meter>
+        <span>100 %</span>
+      </div>
       <div id="terminal-instructions"></div>
       <div id="editor"></div>
       <p id="output" role="status"></p>
@@ -32,6 +43,11 @@
         <button id="run" type="button">Ejecutar código</button>
         <button id="close-terminal" type="button">Volver a la nave</button>
       </div>
+    </dialog>
+    <dialog id="ending" aria-labelledby="ending-title" tabindex="-1">
+      <h2 id="ending-title"></h2>
+      <p id="ending-text"></p>
+      <form method="dialog"><button>Volver a empezar</button></form>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -2,7 +2,7 @@ import { getFeedback } from './getFeedback.js';
 import { runCode } from './runCode.js';
 
 // Controls the terminal window: shows the puzzle, runs the code and shows the result.
-export function createTerminal(puzzle, { onSolved, onClose }) {
+export function createTerminal(puzzle, { onSolved, onFailed, onClose }) {
   const dialog = document.querySelector('#terminal');
   const container = document.querySelector('#editor');
   const runButton = document.querySelector('#run');
@@ -48,9 +48,13 @@ export function createTerminal(puzzle, { onSolved, onClose }) {
       argsList: puzzle.cases.map(({ args }) => args),
     });
     const { solved, message } = getFeedback(puzzle, result);
-    show(message, solved ? 'success' : 'error');
     runButton.disabled = false;
-    if (solved) onSolved();
+    if (solved) {
+      onSolved();
+      show(message, 'success');
+    } else {
+      show(message + onFailed(), 'error');
+    }
   });
 
   document.querySelector('#close-terminal').addEventListener('click', () => dialog.close());

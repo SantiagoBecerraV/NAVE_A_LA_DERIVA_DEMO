@@ -102,13 +102,14 @@ export function createRoom(scene) {
   let isOpening = false;
 
   const door = {
+    isOpen: () => panel.mesh.position.x === DOOR_WIDTH,
     open() {
       isOpening = true;
       light.mesh.material.color.set(0x34c759);
       light.mesh.material.emissive.set(0x34c759);
     },
     update(seconds) {
-      if (!isOpening || panel.mesh.position.x === DOOR_WIDTH) return;
+      if (!isOpening || door.isOpen()) return;
       const next = panel.mesh.position.x + (DOOR_WIDTH / DOOR_SECONDS) * seconds;
       panel.mesh.position.x = Math.min(next, DOOR_WIDTH);
       // The way is free only when the door is fully open.

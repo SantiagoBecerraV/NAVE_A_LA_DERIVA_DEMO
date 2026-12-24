@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { breathe, createGame, FAILURE_COST, failRepair } from './game/game.js';
 import { doorPuzzle } from './puzzles/door.js';
 import { createTerminal } from './terminal/terminal.js';
 import { createPlayer } from './world/player.js';
@@ -12,6 +13,8 @@ const sensitivityValue = document.querySelector('#sensitivity-value');
 const message = document.querySelector('#message');
 const crosshair = document.querySelector('#crosshair');
 const prompt = document.querySelector('#prompt');
+const oxygenDisplays = document.querySelectorAll('.oxygen');
+const ending = document.querySelector('#ending');
 
 function createRenderer() {
   try {
@@ -30,9 +33,20 @@ const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 50);
 const { colliders, door } = createRoom(scene);
 const player = createPlayer(camera, canvas, START_POSITION, colliders);
 
+const game = createGame();
 let terminalIsOpen = false;
 const terminal = createTerminal(doorPuzzle, {
-  onSolved: door.open,
+  onSolved() {
+    if (game.status !== 'playing') return;
+    game.doorRepaired = true;
+    door.open();
+  },
+  // Returns the text that explains the consequence.
+  onFailed() {
+    if (game.doorRepaired) return '';
+    failRepair(game);
+    return `\nPierdes ${FAILURE_COST} % de oxígeno.`;
+  },
   onClose() {
     terminalIsOpen = false;
     player.lockMouse();
@@ -53,7 +67,11 @@ startButton.addEventListener('click', () => {
   player.lockMouse();
 });
 
+// Saved in the browser, so it survives a restart.
+sensitivity.value = localStorage.getItem('sensitivity') ?? 1;
+
 function applySensitivity() {
+  localStorage.setItem('sensitivity', sensitivity.value);
   player.setSensitivity(sensitivity.valueAsNumber);
   sensitivityValue.textContent = `${sensitivity.value}×`;
 }
@@ -67,7 +85,7 @@ player.controls.addEventListener('lock', () => {
 });
 
 player.controls.addEventListener('unlock', () => {
-  menu.hidden = terminalIsOpen;
+  menu.hidden = terminalIsOpen || game.status !== 'playing';
   crosshair.hidden = true;
   prompt.hidden = true;
   startButton.textContent = 'Continuar';
@@ -87,16 +105,58 @@ document.addEventListener('pointerlockerror', () => {
   message.textContent = 'El navegador no pudo capturar el mouse. Espera un segundo y vuelve a intentarlo. Si sigue igual, abre el juego en Chrome o Edge.';
 });
 
+let shownOxygen = null;
+
+function showOxygen() {
+  // Rounded up, so it shows 0 only when the game is lost.
+  const oxygen = Math.ceil(game.oxygen);
+  if (oxygen === shownOxygen) return;
+  shownOxygen = oxygen;
+  for (const display of oxygenDisplays) {
+    display.querySelector('meter').value = oxygen;
+    display.querySelector('span').textContent = `${oxygen} %`;
+  }
+}
+
+function endGame(title, text) {
+  document.querySelector('#ending-title').textContent = title;
+  document.querySelector('#ending-text').textContent = text;
+  player.controls.unlock();
+  ending.showModal();
+  // Not on the button: a player still typing would press it by accident.
+  ending.focus();
+}
+
+// Reloading the page puts the ship, the code and the oxygen back to the start.
+ending.addEventListener('close', () => location.reload());
+
+function update(seconds) {
+  const isPlaying = player.controls.isLocked;
+
+  // The ship stops while the game is paused or a terminal is open.
+  if (isPlaying) {
+    player.update(seconds);
+    door.update(seconds);
+    prompt.hidden = !player.canUse(TERMINAL_POSITION);
+  }
+
+  // Reading a terminal uses oxygen too, but not while another window has the focus.
+  if (isPlaying || (terminalIsOpen && document.hasFocus())) breathe(game, seconds);
+  showOxygen();
+
+  if (game.status === 'lost') {
+    endGame('Te quedaste sin oxígeno', 'La puerta sigue bloqueada. Lee la pista de cada error antes de volver a ejecutar.');
+  } else if (door.isOpen()) {
+    game.status = 'won';
+    endGame('¡Lo lograste!', `Reparaste la puerta y te queda ${shownOxygen} % de oxígeno.`);
+  }
+}
+
 let lastTime = performance.now();
 renderer.setAnimationLoop((time) => {
   // The limit avoids a big jump through a wall after a slow frame.
   const seconds = Math.min(Math.max(time - lastTime, 0) / 1000, 0.05);
   lastTime = time;
-  // The ship stops while the game is paused or a terminal is open.
-  if (player.controls.isLocked) {
-    player.update(seconds);
-    door.update(seconds);
-    prompt.hidden = !player.canUse(TERMINAL_POSITION);
-  }
+  if (!ending.open) update(seconds);
   renderer.render(scene, camera);
 });

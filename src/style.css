@@ -102,7 +102,30 @@ kbd {
   pointer-events: none;
 }
 
-#terminal {
+.oxygen {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  background: rgb(5 8 13 / 80%);
+}
+
+.oxygen span {
+  min-width: 3rem;
+}
+
+#terminal .oxygen {
+  position: static;
+  width: fit-content;
+  padding-left: 0;
+}
+
+#terminal,
+#ending {
   box-sizing: border-box;
   width: min(900px, 94vw);
   max-height: 94vh;
@@ -117,7 +140,21 @@ kbd {
   background: rgb(5 8 13 / 70%);
 }
 
-#terminal h2 {
+#ending {
+  width: min(480px, 94vw);
+  text-align: center;
+}
+
+#ending:focus {
+  outline: none;
+}
+
+#ending::backdrop {
+  background: rgb(5 8 13 / 90%);
+}
+
+#terminal h2,
+#ending h2 {
   margin: 0;
   color: #35d0ba;
 }
