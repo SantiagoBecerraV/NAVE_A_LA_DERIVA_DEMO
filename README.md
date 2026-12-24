@@ -31,3 +31,13 @@ Nivel 1, sala de despertar: repara las luces, la alarma y la puerta, en ese orde
 npm test
 npm run build
 ```
+
+## Voz de la nave
+
+Las frases de la escena inicial se crean con ElevenLabs y se guardan como archivos en `src/intro/voice`. El juego nunca usa la clave.
+
+1. Escribe tu clave en el archivo `.env`, en `ELEVENLABS_API_KEY`. Ese archivo no se sube a GitHub.
+2. Ejecuta `npm run voices` para ver las voces de tu cuenta y copia un código en `ELEVENLABS_VOICE_ID`.
+3. Ejecuta `npm run voices` otra vez para crear los audios.
+
+Sin esos archivos, el juego usa una voz en español del computador.

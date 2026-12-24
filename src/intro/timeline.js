@@ -52,12 +52,13 @@ const TRACKS = {
 };
 
 // What the computer of the ship says, and when the text goes away.
-const LINES = [
-  { from: 1.2, to: 4, text: 'Cápsula 7. Despertar de emergencia.' },
-  { from: 4.8, to: 9, text: 'Alerta. La nave perdió el rumbo y cae hacia el planeta.' },
-  { from: 9.4, to: IMPACT, text: 'Hay rocas en la ruta. Evacúa la nave. Repito, evacúa…' },
-  { from: 14.8, to: 17.6, text: 'Impacto en el casco. Salida bloqueada.' },
-  { from: 17.8, to: DURATION, text: 'Repara las terminales para salir.' },
+// The id is the name of the audio file. After changing a text, run "npm run voices" again.
+export const LINES = [
+  { id: 'wake', from: 1.2, to: 4, text: 'Cápsula 7. Despertar de emergencia.' },
+  { id: 'alert', from: 4.8, to: 9, text: 'Alerta. La nave perdió el rumbo y cae hacia el planeta.' },
+  { id: 'evacuate', from: 9.4, to: IMPACT, text: 'Hay rocas en la ruta. Evacúa la nave. Repito, evacúa…' },
+  { id: 'impact', from: 14.8, to: 17.6, text: 'Impacto en el casco. Salida bloqueada.' },
+  { id: 'repair', from: 17.8, to: DURATION, text: 'Repara las terminales para salir.' },
 ];
 
 // Things that happen once.
@@ -68,7 +69,7 @@ export const EVENTS = [
   { time: IMPACT, name: 'impact' },
   { time: DOOR_CLOSES, name: 'door' },
   { time: 18, name: 'terminal' },
-  ...LINES.map(({ from, text }) => ({ time: from, name: 'voice', text })),
+  ...LINES.map(({ from, id, text }) => ({ time: from, name: 'voice', id, text })),
 ];
 
 function follow(track, time) {
