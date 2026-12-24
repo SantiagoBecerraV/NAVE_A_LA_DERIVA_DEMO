@@ -9,6 +9,8 @@ import {
   getTimeLeft,
   TOTAL_REPAIRS,
 } from './game/game.js';
+import { createIntro } from './intro/intro.js';
+import { createSound } from './intro/sound.js';
 import { alarmPuzzle } from './puzzles/alarm.js';
 import { doorPuzzle } from './puzzles/door.js';
 import { lightsPuzzle } from './puzzles/lights.js';
@@ -21,8 +23,11 @@ const menu = document.querySelector('#menu');
 const startButton = document.querySelector('#start');
 const sensitivity = document.querySelector('#sensitivity');
 const sensitivityValue = document.querySelector('#sensitivity-value');
+const volume = document.querySelector('#volume');
+const volumeValue = document.querySelector('#volume-value');
 const difficulty = document.querySelector('#difficulty');
 const message = document.querySelector('#message');
+const hud = document.querySelector('#hud');
 const crosshair = document.querySelector('#crosshair');
 const prompt = document.querySelector('#prompt');
 const noPower = document.querySelector('#no-power');
@@ -61,6 +66,10 @@ environment.dispose();
 const puzzles = [lightsPuzzle, alarmPuzzle, doorPuzzle];
 const room = createRoom(scene, puzzles.map((puzzle) => puzzle.title));
 const player = createPlayer(camera, canvas, START_POSITION, room.colliders);
+
+const sound = createSound();
+const intro = createIntro({ scene, camera, canvas, room, sound });
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const reactions = [room.turnOnLights, room.calmAlarm, room.door.open];
 
@@ -126,6 +135,16 @@ function applySensitivity() {
 sensitivity.addEventListener('input', applySensitivity);
 applySensitivity();
 
+volume.value = localStorage.getItem('volume') ?? 0.7;
+
+function applyVolume() {
+  localStorage.setItem('volume', volume.value);
+  sound.setVolume(volume.valueAsNumber);
+  volumeValue.textContent = `${Math.round(volume.valueAsNumber * 100)} %`;
+}
+volume.addEventListener('input', applyVolume);
+applyVolume();
+
 function applyDifficulty() {
   game.tankSeconds = DIFFICULTIES[difficulty.querySelector(':checked').value];
 }
@@ -139,10 +158,27 @@ player.controls.addEventListener('lock', () => {
   startButton.textContent = 'Continuar';
   message.textContent = '';
   menu.hidden = true;
-  crosshair.hidden = false;
+  intro.play();
+  if (reducedMotion.matches && !intro.isDone()) intro.skip();
+  showGameDisplays();
+});
+
+// The opening scene covers the screen, so these appear when the player can move.
+function showGameDisplays() {
+  hud.hidden = !intro.isDone();
+  crosshair.hidden = !intro.isDone();
+  player.controls.enabled = intro.isDone();
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.code !== 'Space' || !player.controls.isLocked || intro.isDone()) return;
+  event.preventDefault();
+  intro.skip();
+  showGameDisplays();
 });
 
 player.controls.addEventListener('unlock', () => {
+  intro.pause();
   menu.hidden = terminalIsOpen || game.status !== 'playing';
   crosshair.hidden = true;
   prompt.hidden = true;
@@ -156,7 +192,7 @@ function findTerminal() {
 
 // On keyup, so the letter "e" is not typed into the editor.
 document.addEventListener('keyup', (event) => {
-  if (event.code !== 'KeyE' || !player.controls.isLocked) return;
+  if (event.code !== 'KeyE' || !player.controls.isLocked || !intro.isDone()) return;
   const index = findTerminal();
   if (index === -1 || index > game.repairs) return;
   terminalIsOpen = true;
@@ -202,6 +238,13 @@ function update(elapsed) {
   const seconds = Math.min(elapsed, 0.05);
   const isPlaying = player.controls.isLocked;
 
+  // No oxygen is lost until the player can move.
+  if (isPlaying && !intro.isDone()) {
+    intro.update(elapsed);
+    if (intro.isDone()) showGameDisplays();
+    return;
+  }
+
   // The ship stops while the game is paused or a terminal is open.
   if (isPlaying) {
     player.update(seconds);
@@ -215,6 +258,7 @@ function update(elapsed) {
   // It uses real time, so it goes down at the same speed on slow computers.
   if (isPlaying || (terminalIsOpen && document.hasFocus())) breathe(game, elapsed);
   showOxygen();
+  room.setDanger(1 - game.oxygen / 100);
 
   if (game.status === 'lost') {
     endGame('Te quedaste sin oxígeno', `Averías reparadas: ${game.repairs} de ${TOTAL_REPAIRS}. Lee la pista de cada error antes de volver a ejecutar.`);
@@ -224,7 +268,6 @@ function update(elapsed) {
   }
 }
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let lastTime = performance.now();
 renderer.setAnimationLoop((time) => {
   // At most one second, for example after the tab was hidden.

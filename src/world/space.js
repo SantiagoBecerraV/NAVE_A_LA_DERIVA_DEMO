@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import { createNebulaTexture, createPlanetTexture, createRingTexture } from './textures.js';
 
 const STARS = 7000;
+const ROCKS = 110;
+const ROCKS_LENGTH = 260; // meters from the first rock to the last one
+const ROCK_SPEED = 5;
+const SUN = new THREE.Vector3(0.75, 0.45, 0.5).normalize();
+const PLANET_POSITION = new THREE.Vector3(-150, 14, -92);
+// The rock that hits the ship goes in a straight line to the front right window.
+const CRASH_START = new THREE.Vector3(96, 7, -38);
+const CRASH_END = new THREE.Vector3(7.3, 1.75, 1.2);
 
 function createStars() {
   const positions = [];
@@ -27,7 +35,7 @@ function createPlanet() {
   const planet = new THREE.Mesh(
     new THREE.SphereGeometry(34, 64, 48),
     new THREE.ShaderMaterial({
-      uniforms: { map: { value: createPlanetTexture() }, sun: { value: new THREE.Vector3(0.75, 0.45, 0.5).normalize() } },
+      uniforms: { map: { value: createPlanetTexture() }, sun: { value: SUN } },
       vertexShader: `
         varying vec2 vUv;
         varying vec3 vNormal;
@@ -61,8 +69,78 @@ function createPlanet() {
   ring.rotation.x = Math.PI / 2;
   planet.add(ring);
   planet.rotation.set(0.35, 0, 0.3);
-  planet.position.set(-150, 14, -92);
+  planet.position.copy(PLANET_POSITION);
   return planet;
+}
+
+function createRockGeometry(detail) {
+  const geometry = new THREE.IcosahedronGeometry(1, detail);
+  const { position } = geometry.attributes;
+  const point = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i);
+    // Equal points move the same, so the rock has no holes.
+    const size = 0.8 + 0.13 * Math.sin(point.x * 5 + point.y * 3) + 0.12 * Math.sin(point.z * 6 - point.y * 4);
+    position.setXYZ(i, point.x * size, point.y * size * 0.8, point.z * size);
+  }
+  return geometry;
+}
+
+// Also with its own shader. Each face has one color, like cut stone.
+const createRockMaterial = () =>
+  new THREE.ShaderMaterial({
+    uniforms: { sun: { value: SUN } },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 world = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          world = instanceMatrix * world;
+        #endif
+        world = modelMatrix * world;
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: `
+      uniform vec3 sun;
+      varying vec3 vWorld;
+      void main() {
+        vec3 face = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+        float light = max(dot(face, sun), 0.0);
+        gl_FragColor = vec4(vec3(0.5, 0.4, 0.33) * (0.14 + light), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+
+// Rocks that pass by both sides of the ship.
+function createRocks() {
+  const mesh = new THREE.InstancedMesh(createRockGeometry(1), createRockMaterial(), ROCKS);
+  mesh.frustumCulled = false;
+  const rocks = Array.from({ length: ROCKS }, (_, i) => {
+    const distance = 10 + Math.random() ** 1.6 * 75;
+    return {
+      x: (i % 2 ? 1 : -1) * distance,
+      y: 1.6 + (Math.random() - 0.5) * distance * 0.7,
+      z: Math.random() * ROCKS_LENGTH,
+      size: 0.15 + Math.random() ** 2 * distance * 0.07,
+      spin: (Math.random() - 0.5) * 1.4,
+    };
+  });
+  const model = new THREE.Object3D();
+
+  function update(time) {
+    rocks.forEach(({ x, y, z, size, spin }, i) => {
+      // After the last meter, the rock starts again from the front.
+      model.position.set(x, y, ((z + time * ROCK_SPEED) % ROCKS_LENGTH) - ROCKS_LENGTH / 2);
+      model.rotation.set(time * spin, i, time * spin * 0.6);
+      model.scale.setScalar(size);
+      model.updateMatrix();
+      mesh.setMatrixAt(i, model.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+  update(0);
+  return { mesh, update };
 }
 
 // Everything outside the windows. It moves slowly, because the ship is drifting.
@@ -74,14 +152,30 @@ export function createSpace(scene) {
   );
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(9, 32, 24),
-    new THREE.MeshBasicMaterial({ color: 0x9aa9b3, toneMapped: false }),
+    createRockMaterial(),
   );
   moon.position.set(170, 26, -70);
-  space.add(sky, createStars(), createPlanet(), moon);
-  scene.add(space);
+  const planet = createPlanet();
+  space.add(sky, createStars(), planet, moon);
+  const rocks = createRocks();
+  const crashRock = new THREE.Mesh(createRockGeometry(3), createRockMaterial());
+  crashRock.scale.setScalar(1.9);
+  crashRock.visible = false;
+  scene.add(space, rocks.mesh, crashRock);
 
   return {
+    // From 0 (far) to 1 (at the window). At both ends it is not visible.
+    setRock(progress) {
+      crashRock.visible = progress > 0 && progress < 1;
+      crashRock.position.lerpVectors(CRASH_START, CRASH_END, progress);
+      crashRock.rotation.set(progress * 5, progress * 3, 0);
+    },
+    // The ship falls towards the planet: from 0 (start) to 1 (no time left).
+    setDanger(level) {
+      planet.position.copy(PLANET_POSITION).multiplyScalar(1 - level * 0.4);
+    },
     update(time) {
+      rocks.update(time);
       space.rotation.x = Math.sin(time * 0.03) * 0.09;
       space.rotation.z = Math.sin(time * 0.021) * 0.05;
     },

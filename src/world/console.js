@@ -44,7 +44,7 @@ export function createConsole(builder, { x, z }, title) {
 
   return {
     group,
-    // State: "off", "broken" or "repaired".
+    // State: "off", "online", "broken" or "repaired".
     setState(state) {
       screen.material.map?.dispose();
       screen.material.map = createScreenTexture(title, state);

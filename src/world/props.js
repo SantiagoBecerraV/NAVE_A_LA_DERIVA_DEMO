@@ -1,11 +1,12 @@
 // The objects of the wake-up room. Each one has a reason to be on the ship.
 import * as THREE from 'three';
 import { COLORS } from './builder.js';
+import { createCapsuleInsideTexture, createCapsuleOutsideTexture, createFrostTexture } from './textures.js';
 
 const HALF_TURN = Math.PI / 2;
 
-// The capsule where the player was sleeping.
-export function addCapsule({ add, box, pipe, lamp, label, panel, block, materials }, x, z) {
+// The capsule where the player was sleeping. Returns the function that opens it: 0 is closed and 1 is open.
+export function addCapsule(scene, { add, box, pipe, lamp, label, panel, block, materials }, x, z) {
   box([1.7, 0.2, 1], materials.dark, [x, 0.1, z]);
   panel([1.6, 0.12], materials.hazard, [x, 0.1, z - 0.502], [0, Math.PI, 0]);
   box([1.5, 2.3, 0.4], materials.petrol, [x, 1.3, z + 0.25]);
@@ -18,10 +19,29 @@ export function addCapsule({ add, box, pipe, lamp, label, panel, block, material
   box([0.86, 0.5, 0.12], materials.cloth, [x, 0.6, z]);
   box([0.86, 0.75, 0.12], materials.cloth, [x, 1.27, z]);
   box([0.5, 0.36, 0.14], materials.cloth, [x, 1.9, z]);
-  // Glass door, open to one side
-  add(new THREE.CylinderGeometry(0.62, 0.62, 1.9, 24, 1, true, 0, Math.PI * 0.8), materials.glassDouble, [x + 1.05, 1.3, z - 0.1], [0, -0.5, 0]);
   label('Cápsula 07', [0.8, 0.16], [x, 2.5, z - 0.335], [0, Math.PI, 0]);
   block(x, z, 1.7, 1);
+
+  // Curved door. It turns around the capsule and hides in its back.
+  const door = new THREE.Group();
+  door.position.set(x, 1.27, z - 0.1);
+  scene.add(door);
+  const angle = Math.PI * 0.44;
+  const curve = (radius) => new THREE.CylinderGeometry(radius, radius, 2.15, 40, 1, true, Math.PI - angle, angle * 2);
+  const outside = new THREE.MeshStandardMaterial({ map: createCapsuleOutsideTexture(), alphaTest: 0.5, roughness: 0.5 });
+  const inside = new THREE.MeshBasicMaterial({ map: createCapsuleInsideTexture(), alphaTest: 0.5, side: THREE.BackSide });
+  const ice = new THREE.MeshBasicMaterial({ map: createFrostTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  // The room keeps the shadows of the first frame, so a door that moves must not make one.
+  for (const material of [outside, inside]) add(curve(0.66), material, [0, 0, 0], undefined, door).castShadow = false;
+  add(curve(0.67), ice, [0, 0, 0], undefined, door);
+
+  function setOpen(progress) {
+    door.rotation.y = progress * Math.PI;
+    door.visible = progress < 1;
+    ice.opacity = 1 - progress;
+  }
+  setOpen(1);
+  return setOpen;
 }
 
 export function addLockers({ box, label, block, materials }, x, z) {

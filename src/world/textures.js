@@ -202,6 +202,113 @@ export function createGlowTexture() {
   });
 }
 
+// The door of the capsule, with a round window. The hole is transparent.
+function drawCapsuleDoor(context, color, frame) {
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1024, 1024);
+  addDirt(context, 1024, 1024, 900);
+  context.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  context.lineWidth = 6;
+  context.strokeRect(40, 40, 944, 944);
+  context.beginPath();
+  context.roundRect(300, 85, 424, 510, 150);
+  context.lineWidth = 46;
+  context.strokeStyle = frame;
+  context.stroke();
+  context.globalCompositeOperation = 'destination-out';
+  context.fillStyle = '#000'; // It erases only as much as the color is solid.
+  context.fill();
+  context.globalCompositeOperation = 'source-over';
+}
+
+export function createCapsuleOutsideTexture() {
+  return makeTexture(1024, 1024, (context) => {
+    drawCapsuleDoor(context, '#d9d5c5', '#d9601f');
+    context.fillStyle = '#17272b';
+    for (let i = 0; i < 5; i++) context.fillRect(260, 730 + i * 32, 504, 12);
+  });
+}
+
+// What the player sees when waking up: small screens at both sides of the window.
+export function createCapsuleInsideTexture() {
+  const texture = makeTexture(1024, 1024, (context) => {
+    drawCapsuleDoor(context, '#16323a', '#2f6472');
+    for (const [x, title, value] of [[140, 'Pulso', '58'], [764, 'Aire', '97']]) {
+      context.fillStyle = '#07161b';
+      context.beginPath();
+      context.roundRect(x, 230, 120, 230, 12);
+      context.fill();
+      context.fillStyle = '#7cc6e8';
+      context.font = `600 30px ${FONT}`;
+      context.fillText(title, x + 16, 272);
+      context.font = `700 58px ${FONT}`;
+      context.fillText(value, x + 16, 335);
+      context.strokeStyle = '#6fcf7a';
+      context.lineWidth = 4;
+      context.beginPath();
+      const heights = title === 'Pulso' ? [0, 0, -8, 0, 34, -38, 14, 0, 0] : [0, 12, 20, 12, 0, 12, 20, 12, 0];
+      heights.forEach((height, i) => context.lineTo(x + 12 + i * 12, 405 - height));
+      context.stroke();
+    }
+    context.fillStyle = '#7cc6e8';
+    for (const x of [70, 946]) context.fillRect(x, 90, 8, 840);
+  });
+  // The inside of a curve shows its image the other way round.
+  texture.repeat.x = -1;
+  return texture;
+}
+
+// Ice on the glass: thick near the edge, clean in the middle.
+export function createFrostTexture() {
+  return makeTexture(1024, 1024, (context) => {
+    for (let i = 0; i < 1500; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 1.05 - Math.random() ** 1.9 * 0.62;
+      const x = 512 + Math.cos(angle) * distance * 270;
+      const y = 340 + Math.sin(angle) * distance * 275;
+      const size = 8 + Math.random() * 46;
+      const spot = context.createRadialGradient(x, y, 0, x, y, size);
+      spot.addColorStop(0, `rgba(222, 241, 247, ${0.05 + distance * 0.13})`);
+      spot.addColorStop(1, 'rgba(222, 241, 247, 0)');
+      context.fillStyle = spot;
+      context.fillRect(x - size, y - size, size * 2, size * 2);
+    }
+  });
+}
+
+// Broken glass: lines that go out from the hit, joined by short ones.
+export function createCrackTexture() {
+  return makeTexture(1024, 668, (context) => {
+    const rays = Array.from({ length: 17 }, (_, i) => {
+      const angle = (i / 17) * Math.PI * 2 + Math.random() * 0.25;
+      let distance = 0;
+      return Array.from({ length: 7 }, () => {
+        distance += 25 + Math.random() * 75;
+        const bend = angle + (Math.random() - 0.5) * 0.16;
+        return [560 + Math.cos(bend) * distance, 300 + Math.sin(bend) * distance];
+      });
+    });
+    context.strokeStyle = '#ffffff';
+    rays.forEach((ray, i) => {
+      let from = [560, 300];
+      ray.forEach((point, step) => {
+        context.lineWidth = 5 - step * 0.6;
+        context.beginPath();
+        context.moveTo(...from);
+        context.lineTo(...point);
+        if (step < 4 && Math.random() > 0.3) context.lineTo(...rays[(i + 1) % rays.length][step]);
+        context.stroke();
+        from = point;
+      });
+    });
+    const hit = context.createRadialGradient(560, 300, 0, 560, 300, 90);
+    hit.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    hit.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    context.fillStyle = hit;
+    context.fillRect(470, 210, 180, 180);
+  });
+}
+
 export function createPlanetTexture() {
   return makeTexture(1024, 512, (context, width, height) => {
     const colors = ['#e8c9a0', '#c98b5e', '#f0dcb8', '#a8623f', '#dba877', '#f3e6cc', '#b97850'];
@@ -257,13 +364,15 @@ export function createNebulaTexture() {
 
 const SCREENS = {
   off: { background: '#0a1113', header: '#182326', text: '#3d4c50', status: 'Sin energía', action: '' },
+  // Only at the beginning of the opening scene
+  online: { background: '#0c2a33', header: '#7cc6e8', text: '#f3ead6', status: 'En línea', action: 'Sin averías', fixedTitle: 'Todo funciona' },
   broken: { background: '#0c2a33', header: '#f2762e', text: '#f3ead6', status: 'Avería', action: 'Pulsa E para reparar' },
   repaired: { background: '#0f3324', header: '#6fcf7a', text: '#e4f6e2', status: 'Reparado', action: 'Funciona' },
 };
 
 // The screen of a ship terminal. State: "off", "broken" or "repaired".
 export function createScreenTexture(title, state) {
-  const { background, header, text, status, action } = SCREENS[state];
+  const { background, header, text, status, action, fixedTitle = title } = SCREENS[state];
   return makeTexture(768, 480, (context, width, height) => {
     context.fillStyle = background;
     context.fillRect(0, 0, width, height);
@@ -275,7 +384,7 @@ export function createScreenTexture(title, state) {
     context.fillText(status, 36, 50);
     context.fillStyle = text;
     context.font = `600 72px ${FONT}`;
-    context.fillText(title, 36, 172, width - 72);
+    context.fillText(fixedTitle, 36, 172, width - 72);
     if (state !== 'off') {
       // Bars that look like lines of code
       const lines = [[0, 210], [44, 330], [88, 190], [44, 90]];

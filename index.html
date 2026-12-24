@@ -11,6 +11,14 @@
     <canvas id="scene"></canvas>
     <div id="crosshair" hidden></div>
 
+    <!-- Opening scene: eyelids, black bands and what the ship says -->
+    <div id="intro" hidden>
+      <div class="eyelid"></div>
+      <div class="eyelid"></div>
+      <p id="subtitle" role="status"></p>
+      <p id="skip"><kbd>Espacio</kbd> Saltar</p>
+    </div>
+
     <div id="hud">
       <div class="oxygen">
         <b>Oxígeno</b>
@@ -61,10 +69,15 @@
             <div><dt><kbd>E</kbd></dt><dd>Usar una terminal</dd></div>
             <div><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></div>
           </dl>
-          <label id="sensitivity-label">
+          <label class="slider">
             Sensibilidad del mouse
             <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="1" autocomplete="off" />
             <output id="sensitivity-value"></output>
+          </label>
+          <label class="slider">
+            Volumen
+            <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7" autocomplete="off" />
+            <output id="volume-value"></output>
           </label>
         </section>
       </div>

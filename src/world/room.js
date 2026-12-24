@@ -11,7 +11,7 @@ import {
   addSupplies,
 } from './props.js';
 import { createSpace } from './space.js';
-import { createEmergencyTexture, createMapTexture } from './textures.js';
+import { createCrackTexture, createEmergencyTexture, createMapTexture } from './textures.js';
 
 const WIDTH = 10;
 const DEPTH = 12;
@@ -46,7 +46,7 @@ function drawRoundedRectangle(path, x, y, width, height, radius) {
   return path;
 }
 
-// Floor, ceiling, walls with windows and the ribs that hold the ship together.
+// Floor, ceiling, walls with windows and the ribs that hold the ship together. Returns the cracks of the window.
 function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials }) {
   panel([WIDTH, DEPTH], materials.floor, [0, 0, 0], [-HALF_TURN, 0, 0]);
   panel([WIDTH, DEPTH], materials.ceiling, [0, HEIGHT, 0], [HALF_TURN, 0, 0]);
@@ -85,6 +85,15 @@ function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials })
     block(side * (WIDTH / 2 + WALL / 2), 0, WALL, DEPTH);
   }
 
+  // The window that breaks in the opening scene
+  const crack = add(
+    new THREE.PlaneGeometry(2.3, 1.5),
+    new THREE.MeshBasicMaterial({ map: createCrackTexture(), transparent: true, opacity: 0.75, depthWrite: false }),
+    [WIDTH / 2 + 0.13, 1.6, 1.5],
+    [0, -HALF_TURN, 0],
+  );
+  crack.visible = false;
+
   // Ribs
   const rib = new THREE.Shape().moveTo(-5, 0).lineTo(5, 0).lineTo(5, HEIGHT).lineTo(-5, HEIGHT);
   rib.holes.push(
@@ -116,6 +125,7 @@ function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials })
     box([2.12, 1.62, 0.06], materials.dark, [x, 1.6, 5.96]);
     add(new THREE.PlaneGeometry(2, 1.5), new THREE.MeshStandardMaterial({ map, roughness: 0.6 }), [x, 1.6, 5.925], [0, Math.PI, 0]);
   }
+  return crack;
 }
 
 // Front wall with the exit, and the hallway to the next sector.
@@ -185,16 +195,22 @@ function createDoor({ box, panel, pipe, lamp, block, materials }, scene, collide
   let progress = 0; // from 0 (closed) to 1 (open)
   let isOpening = false;
 
+  function setOpen(value) {
+    progress = value;
+    leaves[0].position.x = -DOOR_WIDTH / 4 - (progress * DOOR_WIDTH) / 2;
+    leaves[1].position.x = DOOR_WIDTH / 4 + (progress * DOOR_WIDTH) / 2;
+    light.material.color.set(progress > 0 ? COLORS.green : COLORS.red);
+  }
+
   return {
+    // Only moves the door. The opening scene uses it, when the player cannot walk.
+    setOpen,
     open() {
       isOpening = true;
-      light.material.color.set(COLORS.green);
     },
     update(seconds) {
       if (!isOpening || progress === 1) return;
-      progress = Math.min(1, progress + seconds / DOOR_SECONDS);
-      leaves[0].position.x = -DOOR_WIDTH / 4 - (progress * DOOR_WIDTH) / 2;
-      leaves[1].position.x = DOOR_WIDTH / 4 + (progress * DOOR_WIDTH) / 2;
+      setOpen(Math.min(1, progress + seconds / DOOR_SECONDS));
       // The way is free only when the door is fully open.
       if (progress === 1) colliders.splice(colliders.indexOf(barrier), 1);
     },
@@ -213,16 +229,21 @@ function createAlarm({ add, pipe, lamp, glow, label, materials }, scene, { x }) 
   const light = new THREE.PointLight(COLORS.red, 9);
   light.position.set(x, 2.3, -5);
   scene.add(light);
+  let isOn = true;
   let isCalm = false;
 
   return {
+    setOn(value) {
+      isOn = value;
+      bulb.material.color.set(isOn ? COLORS.red : 0x4a1410);
+    },
     calm() {
       isCalm = true;
       for (const { color } of [bulb.material, halo.material, light]) color.set(COLORS.green);
     },
     update(time) {
       // A slow beat while there is danger, and a steady light after the repair.
-      const strength = isCalm ? 0.45 : 0.65 + 0.35 * Math.sin(time * 2.6);
+      const strength = !isOn ? 0 : isCalm ? 0.45 : 0.65 + 0.35 * Math.sin(time * 2.6);
       light.intensity = 9 * strength;
       halo.material.opacity = strength;
     },
@@ -254,11 +275,24 @@ function createLights({ box, lamp, materials }, scene) {
     }
   }
 
-  return function turnOn() {
-    ambient.intensity = 1.15;
-    main.intensity = 24;
-    scene.environmentIntensity = 0.45;
-    for (const tube of tubes) tube.material.color.set(0xfff3df);
+  const { lerp } = THREE.MathUtils;
+  const [tubeOff, tubeOn] = [new THREE.Color(0x1b2426), new THREE.Color(0xfff3df)];
+  const [amber, red] = [new THREE.Color(COLORS.amber), new THREE.Color(COLORS.red)];
+
+  return {
+    // From 0 (only emergency lights) to 1 (all the lights)
+    setLevel(level) {
+      ambient.intensity = lerp(0.35, 1.15, level);
+      main.intensity = 24 * level;
+      scene.environmentIntensity = lerp(0.1, 0.45, level);
+      for (const tube of tubes) tube.material.color.lerpColors(tubeOff, tubeOn, level);
+    },
+    // The emergency light turns red and fills the room: from 0 to 1.
+    setAlert(level) {
+      emergency.color.lerpColors(amber, red, Math.min(1, level * 4));
+      emergency.intensity = lerp(2.2, 22, level);
+      emergency.position.y = lerp(0.5, 2.3, Math.min(1, level * 4));
+    },
   };
 }
 
@@ -268,11 +302,11 @@ export function createRoom(scene, titles) {
   const builder = createBuilder(scene, colliders);
 
   const space = createSpace(scene);
-  addHull(builder);
+  const crack = addHull(builder);
   const wallZ = addExit(builder);
   const door = createDoor(builder, scene, colliders, wallZ);
   const alarm = createAlarm(builder, scene, TERMINAL_POSITIONS[1]);
-  const turnOnLights = createLights(builder, scene);
+  const lights = createLights(builder, scene);
 
   const consoles = TERMINAL_POSITIONS.map((position, index) => {
     const terminal = createConsole(builder, position, titles[index]);
@@ -282,7 +316,7 @@ export function createRoom(scene, titles) {
   });
   builder.label('Control de puerta', [1.4, 0.22], [TERMINAL_POSITIONS[2].x, 2.06, -5.97], undefined, { background: '#f4c542' });
 
-  addCapsule(builder, 0, 5.4);
+  const setCapsule = addCapsule(scene, builder, 0, 5.4);
   addLockers(builder, 4.45, 4.35);
   addOxygenTanks(builder, -4.45, 4.3);
   addSupplies(scene, builder, 4.1, -4.1);
@@ -294,8 +328,19 @@ export function createRoom(scene, titles) {
   return {
     colliders,
     door,
-    turnOnLights,
+    turnOnLights: () => lights.setLevel(1),
     calmAlarm: alarm.calm,
+    // How close the ship is to the planet, from 0 to 1.
+    setDanger: space.setDanger,
+    // For the opening scene
+    setLights: lights.setLevel,
+    setAlert: lights.setAlert,
+    setAlarm: alarm.setOn,
+    setCapsule,
+    setRock: space.setRock,
+    breakWindow() {
+      crack.visible = true;
+    },
     setTerminal: (index, state) => consoles[index].setState(state),
     // Movement that is only decoration. Time in seconds.
     animate(time) {

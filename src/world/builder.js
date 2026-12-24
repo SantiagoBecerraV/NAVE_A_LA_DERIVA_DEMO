@@ -15,7 +15,6 @@ function createMaterials() {
   const floor = createFloorTexture();
   const hazard = createHazardTexture();
   hazard.repeat.set(4, 4);
-  const glass = { color: 0x9fd4e6, transparent: true, roughness: 0.05, metalness: 0.2, depthWrite: false };
   const metal = (color, options) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.45, ...options });
 
   return {
@@ -30,8 +29,14 @@ function createMaterials() {
     orange: metal(0xd9601f, { metalness: 0.15 }),
     cloth: metal(0x35606b, { metalness: 0, roughness: 0.95 }),
     hazard: metal(0xffffff, { map: hazard, metalness: 0.1 }),
-    glass: new THREE.MeshStandardMaterial({ ...glass, opacity: 0.08 }),
-    glassDouble: new THREE.MeshStandardMaterial({ ...glass, opacity: 0.22, side: THREE.DoubleSide }),
+    glass: new THREE.MeshStandardMaterial({
+      color: 0x9fd4e6,
+      transparent: true,
+      opacity: 0.08,
+      roughness: 0.05,
+      metalness: 0.2,
+      depthWrite: false,
+    }),
   };
 }
 

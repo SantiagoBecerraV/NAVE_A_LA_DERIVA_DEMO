@@ -22,7 +22,8 @@ Nivel 1, sala de despertar: repara las luces, la alarma y la puerta, en ese orde
 - **WASD:** caminar
 - **Mouse:** mirar
 - **E:** usar una terminal cercana
-- **Esc:** pausar y ajustar la sensibilidad del mouse
+- **Esc:** pausar y ajustar la sensibilidad del mouse y el volumen
+- **Espacio:** saltar la escena inicial
 
 ## Comprobaciones
 
