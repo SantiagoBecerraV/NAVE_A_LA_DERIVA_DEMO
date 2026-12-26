@@ -60,8 +60,8 @@ export function createSpeaker(context, output) {
 }
 
 // Noise that goes away little by little. It is different in each ear, so the voice comes from the whole ship.
-function createCorridorEcho(context) {
-  const echo = context.createBuffer(2, context.sampleRate * ECHO_SECONDS, context.sampleRate);
+function createCorridorEcho(context, seconds = ECHO_SECONDS) {
+  const echo = context.createBuffer(2, context.sampleRate * seconds, context.sampleRate);
   for (let ear = 0; ear < 2; ear++) {
     const samples = echo.getChannelData(ear);
     for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
@@ -70,14 +70,18 @@ function createCorridorEcho(context) {
 }
 
 // What connects here sounds inside the ship: directly, and a little from the walls.
-export function createEcho(context, output) {
+// "highest" is the highest frequency that comes back from them. Without it, all of them come back.
+export function createEcho(context, output, { seconds, highest = context.sampleRate / 2 } = {}) {
   const input = context.createGain();
   const walls = context.createConvolver();
-  walls.buffer = createCorridorEcho(context);
+  walls.buffer = createCorridorEcho(context, seconds);
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = highest;
   const wallsLoudness = context.createGain();
   wallsLoudness.gain.value = 0.18;
   input.connect(output);
-  input.connect(walls).connect(wallsLoudness).connect(output);
+  input.connect(filter).connect(walls).connect(wallsLoudness).connect(output);
   return input;
 }
 

@@ -26,7 +26,7 @@ Para empezar directamente en otro nivel, abre `http://localhost:5173/?nivel=2` o
 
 - **WASD:** caminar
 - **Mouse:** mirar
-- **Shift:** correr mientras lo mantienes, hasta que se acaba la energía
+- **Shift:** correr mientras lo mantienes, hasta que se acaba la energía. En el pasillo entre los niveles 2 y 3 no se puede correr
 - **E:** usar una terminal cercana
 - **Esc:** pausar y ajustar la sensibilidad del mouse y el volumen
 - **Espacio:** saltar la escena inicial

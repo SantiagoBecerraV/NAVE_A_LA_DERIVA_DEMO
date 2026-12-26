@@ -57,6 +57,7 @@ export function createShip(scene, titles, play) {
       for (const airlock of airlocks) airlock.update(seconds, player);
       lightAirlock(player.z);
     },
+    canRun: (z) => airlocks.every((airlock) => airlock.canRun(z)),
     getShock: () => airlocks[current].getShock(),
     // How close the ship is to the planet, from 0 to 1.
     setDanger: space.setDanger,

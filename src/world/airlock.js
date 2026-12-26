@@ -148,6 +148,8 @@ export function createAirlock(scene, colliders, materials, startZ, design, space
       isSpraying = value;
       spray.setOn(value);
     },
+    // Some hallways do not allow running, from one door to the other.
+    canRun: (z) => !hallway.noRunning || z > startZ || z < endZ - WALL,
     // Where its light must be: above the player, but never outside.
     getLightPlace(playerZ) {
       const depth = Math.min(hallway.length - 1, Math.max(1, hallway.startZ - playerZ));

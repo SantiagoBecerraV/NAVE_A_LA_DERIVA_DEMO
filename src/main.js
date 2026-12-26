@@ -369,7 +369,7 @@ function update(elapsed) {
 
   // The ship stops while the game is paused or a terminal is open.
   if (isPlaying) {
-    player.update(seconds);
+    player.update(seconds, ship.canRun(camera.position.z));
     if (ship.rooms[level].update?.(seconds, camera.position)) renderer.shadowMap.needsUpdate = true;
     ship.update(seconds, camera.position);
     crossAirlock(seconds);

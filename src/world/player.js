@@ -53,11 +53,13 @@ export function createPlayer(camera, canvas, start, colliders, play) {
     return angles.setFromQuaternion(camera.quaternion).y;
   }
 
-  function update(seconds) {
+  // "canRun" is false where running is not allowed. There, Shift does nothing.
+  function update(seconds, canRun) {
     const direction = getWalkDirection(keys, getYaw());
     const isMoving = direction.x !== 0 || direction.z !== 0;
     const wasTired = stamina.isTired;
-    const isRunning = updateStamina(stamina, isMoving && (keys.has('ShiftLeft') || keys.has('ShiftRight')), seconds);
+    const wantsToRun = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const isRunning = updateStamina(stamina, canRun && isMoving && wantsToRun, seconds);
     if (stamina.isTired && !wasTired) play('tired');
 
     const distance = (isRunning ? RUN_SPEED : WALK_SPEED) * seconds;

@@ -1,4 +1,5 @@
 // The voice of the ship comes from audio files. The other sounds are made with code.
+import { createFootsteps } from './footsteps.js';
 import { createGameSounds, createHum } from './gameSounds.js';
 import { createIntroSounds } from './introSounds.js';
 import { createEcho, createSpeaker } from './speaker.js';
@@ -60,6 +61,8 @@ export function createSound() {
       introOutput.gain.linearRampToValueAtTime(0, context.currentTime + 0.4);
       const tools = createTools(context, createEcho(context, output));
       gameSounds = createGameSounds(tools);
+      // With the long echo of the other sounds, there is a hiss behind each step.
+      gameSounds.step = createFootsteps(createTools(context, createEcho(context, output, { seconds: 0.4, highest: 1800 })));
       setReactor = createHum(context, output, tools);
     },
     playIntro(name) {

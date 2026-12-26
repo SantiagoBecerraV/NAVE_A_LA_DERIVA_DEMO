@@ -33,6 +33,8 @@ describe('hallways', () => {
 
   it('only the second one has bends, and they hide the exit', () => {
     expect(HALLWAYS.map(({ bend }) => Boolean(bend))).toEqual([false, true, false]);
+    // It is also the one with the hit, so nobody runs there.
+    expect(HALLWAYS.map(({ noRunning }) => Boolean(noRunning))).toEqual([false, true, false]);
     const tunnel = { ...HALLWAYS[1], startZ: 0 };
     // In the middle, the left wall is more to the right than any place of the door.
     expect(getPlace(7.7, -tunnel.outline[1][0], tunnel).x).toBeGreaterThan(1);
@@ -42,7 +44,8 @@ describe('hallways', () => {
 describe('impact', () => {
   it('starts strong, and later there is light and nothing moves', () => {
     expect(getShockAt(-0.1)).toEqual({ shake: 0, dark: 0 });
-    expect(getShockAt(0)).toEqual({ shake: 1, dark: 1 });
+    expect(getShockAt(0)).toEqual({ shake: 1, dark: 0 }); // the glass breaks with light
+    expect(getShockAt(0.5).dark).toBe(1);
     expect(getShockAt(2)).toEqual({ shake: 0, dark: 0 });
   });
 

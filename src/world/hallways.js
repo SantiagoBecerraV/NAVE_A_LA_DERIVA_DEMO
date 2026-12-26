@@ -2,9 +2,12 @@
 import * as THREE from 'three';
 import { COLORS } from './builder.js';
 import { createImpact } from './impact.js';
+import { createNoRunningTexture } from './textures.js';
+import { getPlace } from './tunnel.js';
 
 const HALF_TURN = Math.PI / 2;
 const FAN_SPEED = 9; // radians per second
+const SIGN = { depth: 2.6, y: 2.36, width: 1.6, height: 0.5 };
 const NOZZLE_LIGHT = new THREE.MeshBasicMaterial({ color: COLORS.blue });
 
 // A nozzle that points down. Turn it around z to point it to another side.
@@ -97,7 +100,7 @@ function buildShower({ builder, group, tunnel, startZ }) {
 
 // From level 2 to 3: a long hallway with two bends and a window. Something hits the ship when the player walks by.
 function buildBends({ builder, group, tunnel, hallway, startZ, space, play }) {
-  const { box, lamp, materials } = builder;
+  const { add, box, pipe, lamp, materials } = builder;
   const { length, window, outline } = hallway;
   tunnel.addShell({ floor: materials.path, wall: materials.hull, ceiling: materials.ceiling }, window);
   for (let depth = 0.1; depth < length; depth += 1.7) {
@@ -114,6 +117,13 @@ function buildBends({ builder, group, tunnel, hallway, startZ, space, play }) {
     tunnel.sweepPipe(x, y, radius, materials[material]);
   }
   for (const x of [-0.98, 0.94]) tunnel.sweep([[x, 0.008], [x + 0.04, 0.008]], materials.orange);
+
+  // The sign hangs from the ceiling. It looks at the door and not along the bend, so it is easy to read from the entry.
+  const { x: signX, z: signZ } = getPlace(SIGN.depth, 0, hallway);
+  box([SIGN.width + 0.06, SIGN.height + 0.06, 0.04], materials.dark, [signX, SIGN.y, signZ]);
+  const signMaterial = new THREE.MeshStandardMaterial({ map: createNoRunningTexture(), roughness: 0.6 });
+  add(new THREE.PlaneGeometry(SIGN.width, SIGN.height), signMaterial, [signX, SIGN.y, signZ + 0.025]);
+  for (const side of [-1, 1]) pipe(0.015, 0.12, materials.steel, [signX + side * 0.6, SIGN.y + 0.32, signZ]);
 
   // Window
   const [low, high] = [outline[window.part], outline[window.part + 1]];
@@ -244,6 +254,7 @@ export const HALLWAYS = [
     outline: [[1.15, 0], [1.45, 1.2], [1.13, 2.26], [1, 2.7]],
     bend: { size: 3, out: 1.2, back: 9.4, length: 4.8 },
     window: { part: 1, from: 6.5, to: 9 },
+    noRunning: true, // or the player misses the hit
     steam: 1.15,
     color: 0xffd9a8,
     build: buildBends,

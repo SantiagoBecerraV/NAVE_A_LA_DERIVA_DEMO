@@ -103,6 +103,52 @@ export function createLabelTexture(text, { background, color, ratio }) {
   });
 }
 
+// A person who runs, inside a red circle with a line across it
+export function createNoRunningTexture() {
+  return makeTexture(1024, 320, (context, width, height) => {
+    const drawLines = (color, lineWidth, ...lines) => {
+      context.strokeStyle = color;
+      context.lineWidth = lineWidth;
+      context.beginPath();
+      for (const [first, ...rest] of lines) {
+        context.moveTo(...first);
+        for (const point of rest) context.lineTo(...point);
+      }
+      context.stroke();
+    };
+    context.fillStyle = '#f4c542';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#fff8ea';
+    context.beginPath();
+    context.arc(166, 160, 122, 0, Math.PI * 2);
+    context.fill();
+
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.fillStyle = '#17272b';
+    context.beginPath();
+    context.arc(196, 88, 19, 0, Math.PI * 2);
+    context.fill();
+    drawLines('#17272b', 27, [[178, 124], [160, 176]]); // body
+    drawLines('#17272b', 16, [[178, 122], [214, 146], [238, 128]], [[176, 120], [134, 122], [116, 152]]); // arms
+    drawLines('#17272b', 19, [[162, 178], [200, 196], [190, 242]], [[158, 178], [138, 216], [96, 218]]); // legs
+
+    context.strokeStyle = '#c8321f';
+    context.lineWidth = 24;
+    context.beginPath();
+    context.arc(166, 160, 122, 0, Math.PI * 2);
+    context.stroke();
+    drawLines('#c8321f', 20, [[84, 78], [248, 242]]);
+
+    context.fillStyle = '#17272b';
+    context.textBaseline = 'middle';
+    context.font = `700 132px ${FONT}`;
+    context.fillText('No correr', 336, 118, 650);
+    context.font = `700 84px ${FONT}`;
+    context.fillText('en este pasillo', 340, 232, 650);
+  });
+}
+
 // The way out of the ship. Each sector is one level of the game.
 export function createMapTexture() {
   return makeTexture(1024, 768, (context, width, height) => {

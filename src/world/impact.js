@@ -7,6 +7,7 @@ import { getPlace } from './tunnel.js';
 
 const { clamp, smoothstep } = THREE.MathUtils;
 const FLIGHT = 0.45; // seconds between the first sound of the rock and the hit
+const EARLY = 2.9; // meters before the window. So the hit comes when the player sees all of it.
 const SHAKE = 1.7;
 const PLATE = { depth: 10.4, x: -0.4, length: 0.85 }; // the part of the ceiling that falls
 const SPARKS = [0.35, 2.4, 5.5]; // seconds after the hit
@@ -14,11 +15,11 @@ const SPARKS = [0.35, 2.4, 5.5]; // seconds after the hit
 // Pure math, so it is easy to test. Seconds are 0 at the hit. Everything goes from 0 to 1.
 export function getShockAt(seconds) {
   if (seconds < 0) return { shake: 0, dark: 0 };
-  // The light goes out, tries to come back once, and then stays.
-  const isDark = seconds < 0.75 || (seconds > 0.9 && seconds < 1.25);
+  // First the player sees the broken glass. Then the light goes out, tries to come back once, and then stays.
+  const isDark = (seconds > 0.22 && seconds < 0.75) || (seconds > 0.9 && seconds < 1.25);
   return {
     shake: (1 - Math.min(1, seconds / SHAKE)) ** 2,
-    dark: isDark ? 1 : 1 - smoothstep(seconds, 1.25, 1.9),
+    dark: isDark ? 1 : seconds > 1 ? 1 - smoothstep(seconds, 1.25, 1.9) : 0,
   };
 }
 
@@ -82,7 +83,7 @@ export function createImpact({ builder, group, tunnel, hallway, middle, lean, la
     update(seconds, { depth, isArmed }) {
       steam.update(seconds);
       if (time === null) {
-        if (!isArmed || depth < window.from + 0.2) return;
+        if (!isArmed || depth < window.from - EARLY) return;
         time = -FLIGHT;
         play('rockComes');
       }

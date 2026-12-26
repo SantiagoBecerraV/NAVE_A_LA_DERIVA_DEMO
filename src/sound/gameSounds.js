@@ -147,19 +147,6 @@ export function createGameSounds({ playNoise, playTone }) {
     refilled: () => playNotes([523, 784], { gap: 0.18, loudness: 0.16, seconds: 1 }),
 
     // Player
-    step(isRunning) {
-      const loudness = isRunning ? 1.35 : 1;
-      const change = 0.88 + Math.random() * 0.24; // each step is a bit different
-      // The heel: a short hard click, and the weight of the body on the metal floor
-      playNoise('bandpass', 2300 * change, { to: 1300, loudness: loudness * 0.38, attack: 0.001, seconds: 0.035 });
-      playNoise('lowpass', 520 * change, { to: 180, loudness: loudness * 1.6, attack: 0.002, seconds: 0.08 });
-      playTone('sine', 165 * change, { to: 75, loudness: loudness * 0.4, attack: 0.002, seconds: 0.09 });
-      playTone('sine', 610 * change, { loudness: loudness * 0.035, attack: 0.002, seconds: 0.13 });
-      // Then the sole comes down, softer. It is faster when the player runs.
-      const delay = isRunning ? 0.055 : 0.095;
-      playNoise('bandpass', 1050 * change, { to: 600, loudness: loudness * 0.75, attack: 0.004, seconds: 0.06, delay });
-      playNoise('bandpass', 3600 * change, { loudness: loudness * 0.07, attack: 0.012, seconds: 0.07, delay });
-    },
     // Two short breaths
     tired() {
       playNoise('bandpass', 1300, { to: 800, loudness: 0.45, attack: 0.15, seconds: 0.5 });
