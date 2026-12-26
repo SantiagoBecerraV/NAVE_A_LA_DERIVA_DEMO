@@ -21,6 +21,7 @@ import { createShip } from './world/ship.js';
 
 const REFILL_SECONDS = 4; // of steam in the airlock
 const SILENCE = { loudness: 0, heat: 0 };
+const EXPOSURE = 1.15;
 
 const canvas = document.querySelector('#scene');
 const menu = document.querySelector('#menu');
@@ -57,7 +58,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 600);
 
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = EXPOSURE;
 renderer.shadowMap.enabled = true;
 // Almost nothing that makes a shadow moves, so they are drawn only when it does.
 renderer.shadowMap.autoUpdate = false;
@@ -127,9 +128,9 @@ function enterLevel() {
 
 // Draws every room once, from above, while the page loads. The graphics card receives them now,
 // so the game does not stop for a moment when the level changes.
-const overview = new THREE.OrthographicCamera(-24, 24, 24, -24, 0.1, 60);
-overview.position.set(0, 30, -17);
-overview.lookAt(0, 0, -17);
+const overview = new THREE.OrthographicCamera(-36, 36, 36, -36, 0.1, 60);
+overview.position.set(0, 30, -28);
+overview.lookAt(0, 0, -28);
 for (const index of LEVELS.keys()) {
   ship.showRoom(index);
   renderer.shadowMap.needsUpdate = true;
@@ -150,13 +151,15 @@ function crossAirlock(seconds) {
   if (isShipOver) return;
   const airlock = ship.airlocks[level];
   if (!crossing) {
-    if (game.repairs < TOTAL_REPAIRS || camera.position.z > airlock.middleZ) return;
+    if (game.repairs < TOTAL_REPAIRS || camera.position.z > airlock.closeZ) return;
     crossing = { oxygen: game.oxygen, seconds: 0 };
     airlock.entry.close();
-    showObjective('Esclusa: cerrando la puerta');
+    const isLong = airlock.closeZ > airlock.chamberZ;
+    showObjective(isLong ? 'Esclusa: sigue hasta la zona de limpieza' : 'Esclusa: cerrando la puerta');
   }
   if (!airlock.entry.isClosed()) return;
   if (crossing.seconds === 0) {
+    if (camera.position.z > airlock.chamberZ) return;
     airlock.setSpray(true);
     sound.play('spray');
     showObjective('Esclusa: limpieza y recarga de oxígeno');
@@ -368,7 +371,7 @@ function update(elapsed) {
   if (isPlaying) {
     player.update(seconds);
     if (ship.rooms[level].update?.(seconds, camera.position)) renderer.shadowMap.needsUpdate = true;
-    for (const airlock of ship.airlocks) airlock.update(seconds);
+    ship.update(seconds, camera.position);
     crossAirlock(seconds);
     showEnergy(player.stamina);
     sound.setReactor(ship.rooms[level].getHum?.(camera.position) ?? SILENCE);
@@ -386,6 +389,22 @@ function update(elapsed) {
   if (game.status === 'lost') endGame();
 }
 
+// Draws one image. After a hit the ship is dark and the camera shakes, but the player does not move.
+function draw(time) {
+  const { shake, dark } = ship.getShock();
+  renderer.toneMappingExposure = EXPOSURE * (1 - 0.9 * dark);
+  const strength = reducedMotion.matches || !player.controls.isLocked ? 0 : shake;
+  const position = camera.position.clone();
+  const turn = camera.quaternion.clone();
+  // Waves of different speeds look like a random shake.
+  camera.position.y += Math.sin(time * 61) * 0.07 * strength;
+  camera.rotateX(Math.sin(time * 53) * 0.035 * strength);
+  camera.rotateZ((Math.sin(time * 38) * 0.05 + 0.09) * strength);
+  renderer.render(scene, camera);
+  camera.position.copy(position);
+  camera.quaternion.copy(turn);
+}
+
 let lastTime = performance.now();
 renderer.setAnimationLoop((time) => {
   // At most one second, for example after the tab was hidden.
@@ -393,5 +412,5 @@ renderer.setAnimationLoop((time) => {
   lastTime = time;
   if (!ending.open) update(elapsed);
   if (!reducedMotion.matches) ship.animate(time / 1000, level);
-  renderer.render(scene, camera);
+  draw(time / 1000);
 });

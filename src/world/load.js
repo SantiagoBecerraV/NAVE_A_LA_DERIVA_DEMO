@@ -26,7 +26,7 @@ export function addChain({ materials }, parent, [x, y, z], length, rotation = [0
 
 // The part of an engine that fell in front of the exit: a big block of iron, with chains around it.
 export function createLoad(builder, group) {
-  const { add, box, pipe, panel, label, materials } = builder;
+  const { add, box, pipe, panel, materials } = builder;
   const load = new THREE.Group();
   group.add(load);
   const iron = new THREE.MeshStandardMaterial({ color: 0x3b4346, roughness: 0.62, metalness: 0.75 });
@@ -46,7 +46,6 @@ export function createLoad(builder, group) {
     }
     for (const x of [-0.3, 0, 0.3]) pipe(0.05, 0.06, materials.steel, [x, 0.36, side * front], [HALF_TURN, 0, 0], load);
     panel([1.5, 0.16], materials.hazard, [0, 0.62, side * (front - 0.075)], [0, side === 1 ? 0 : Math.PI, 0], load);
-    label('40 toneladas', [1.14, 0.3], [0, 1.02, side * (front - 0.074)], [0, side === 1 ? 0 : Math.PI, 0], { background: '#f4c542' }, load);
     // The end of a big axis at each side
     pipe(0.42, 0.14, materials.steel, [side * 0.94, 0.98, 0], [0, 0, HALF_TURN], load);
     pipe(0.24, 0.2, materials.dark, [side * 0.96, 0.98, 0], [0, 0, HALF_TURN], load);

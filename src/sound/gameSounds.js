@@ -124,14 +124,41 @@ export function createGameSounds({ playNoise, playTone }) {
       // It goes up like the oxygen.
       playTone('sine', 196, { to: 392, loudness: 0.09, attack: 0.4, hold: 3, seconds: 4 });
     },
+    // The scare of the second airlock: a rock comes closer, and then it hits the window.
+    rockComes() {
+      playNoise('bandpass', 260, { to: 1900, loudness: 0.8, attack: 0.4, seconds: 0.47 });
+      playTone('sawtooth', 70, { to: 240, loudness: 0.07, attack: 0.4, seconds: 0.47 });
+    },
+    impact() {
+      playNoise('lowpass', 1100, { to: 55, loudness: 0.75, attack: 0.002, seconds: 1.8 });
+      playTone('sine', 88, { to: 27, loudness: 0.55, attack: 0.003, seconds: 1.4 });
+      // Notes that do not go together sound like a scream.
+      for (const note of [1180, 1262, 1391]) playTone('sawtooth', note, { to: note * 0.55, loudness: 0.075, attack: 0.003, hold: 0.3, seconds: 1.1 });
+      // Broken glass
+      for (let i = 0; i < 7; i++) {
+        playNoise('bandpass', 4200 + Math.random() * 3200, { loudness: 0.24, attack: 0.001, seconds: 0.07, delay: 0.02 + i * 0.05 + Math.random() * 0.04 });
+      }
+      // Metal that bends, and the plate that falls from the ceiling
+      playTone('sawtooth', 520, { to: 150, loudness: 0.08, attack: 0.05, hold: 0.3, seconds: 1, delay: 0.12 });
+      playClunk(0.5, 0.75);
+      for (const note of [523, 811, 1247]) playTone('sine', note, { loudness: 0.07, attack: 0.002, seconds: 1.2, delay: 0.5 });
+      for (const delay of [0.82, 1.05, 1.5]) playClunk(delay, 0.35);
+    },
     refilled: () => playNotes([523, 784], { gap: 0.18, loudness: 0.16, seconds: 1 }),
 
     // Player
     step(isRunning) {
-      const loudness = isRunning ? 1.5 : 1;
-      // Each step is a bit different.
-      playNoise('lowpass', 420 + Math.random() * 140, { loudness, attack: 0.004, seconds: 0.15 });
-      playNoise('bandpass', 1500 + Math.random() * 500, { loudness: loudness * 0.16, attack: 0.003, seconds: 0.08 });
+      const loudness = isRunning ? 1.35 : 1;
+      const change = 0.88 + Math.random() * 0.24; // each step is a bit different
+      // The heel: a short hard click, and the weight of the body on the metal floor
+      playNoise('bandpass', 2300 * change, { to: 1300, loudness: loudness * 0.38, attack: 0.001, seconds: 0.035 });
+      playNoise('lowpass', 520 * change, { to: 180, loudness: loudness * 1.6, attack: 0.002, seconds: 0.08 });
+      playTone('sine', 165 * change, { to: 75, loudness: loudness * 0.4, attack: 0.002, seconds: 0.09 });
+      playTone('sine', 610 * change, { loudness: loudness * 0.035, attack: 0.002, seconds: 0.13 });
+      // Then the sole comes down, softer. It is faster when the player runs.
+      const delay = isRunning ? 0.055 : 0.095;
+      playNoise('bandpass', 1050 * change, { to: 600, loudness: loudness * 0.75, attack: 0.004, seconds: 0.06, delay });
+      playNoise('bandpass', 3600 * change, { loudness: loudness * 0.07, attack: 0.012, seconds: 0.07, delay });
     },
     // Two short breaths
     tired() {

@@ -1,16 +1,13 @@
 import * as THREE from 'three';
-import { COLORS } from './builder.js';
+import { COLORS, createBuilder } from './builder.js';
 import { createSpray } from './effects.js';
+import { joinMeshes } from './join.js';
+import { createTunnel, getPlace, getWalls } from './tunnel.js';
 
 const WALL = 0.3;
-const HALLWAY = 3;
 const DOOR_WIDTH = 2;
 const DOOR_HEIGHT = 2.4;
 const DOOR_SECONDS = 1.5;
-const HALF_TURN = Math.PI / 2;
-
-// From the room before it to the room after it, with the two walls.
-export const AIRLOCK_LENGTH = HALLWAY + 2 * WALL;
 
 // A wall with a hole at the bottom center. Its middle is at the origin. "cut" is the size of the diagonal corners of the hole.
 export function createWallShape(width, height, holeWidth = DOOR_WIDTH, holeHeight = DOOR_HEIGHT, cut = 0) {
@@ -42,6 +39,7 @@ function createDoor({ box, panel, pipe, lamp, block, materials }, scene, collide
   const barrier = block(0, z, DOOR_WIDTH, WALL);
   const turn = side === 1 ? 0 : Math.PI;
 
+  box([DOOR_WIDTH, 0.04, WALL + 0.02], materials.dark, [0, -0.012, z]); // threshold
   for (const x of [-1.13, 1.13]) {
     box([0.24, 2.62, 0.16], materials.orange, [x, 1.31, z + side * 0.18]);
     panel([0.12, 2.3], materials.hazard, [x, 1.25, z + side * 0.265], [0, turn, 0]);
@@ -51,6 +49,7 @@ function createDoor({ box, panel, pipe, lamp, block, materials }, scene, collide
 
   const leaves = [-1, 1].map((half) => {
     const leaf = new THREE.Group();
+    leaf.userData.moves = true;
     leaf.position.set((half * DOOR_WIDTH) / 4, DOOR_HEIGHT / 2, z);
     box([DOOR_WIDTH / 2, DOOR_HEIGHT, 0.18], materials.enamel, [0, 0, 0], undefined, leaf);
     for (const face of [-1, 1]) {
@@ -97,41 +96,68 @@ function createDoor({ box, panel, pipe, lamp, block, materials }, scene, collide
   };
 }
 
+// The end of a hallway: a wall with a door, and a frame around it.
+function addEnd({ add, box, materials }, z, outline, side) {
+  const right = outline.map(([x, y]) => new THREE.Vector2(x, y));
+  const left = outline.map(([x, y]) => new THREE.Vector2(-x, y)).reverse();
+  const half = DOOR_WIDTH / 2;
+  const door = [[-half, 0], [-half, DOOR_HEIGHT], [half, DOOR_HEIGHT], [half, 0]].map(([x, y]) => new THREE.Vector2(x, y));
+  add(new THREE.ShapeGeometry(new THREE.Shape([...door, ...right, ...left])), materials.hull, [0, 0, z], [0, side === 1 ? 0 : Math.PI, 0]);
+  for (const x of [-half - 0.05, half + 0.05]) box([0.1, DOOR_HEIGHT, 0.1], materials.orange, [x, DOOR_HEIGHT / 2, z + side * 0.04]);
+  box([DOOR_WIDTH + 0.2, 0.1, 0.1], materials.orange, [0, DOOR_HEIGHT + 0.05, z + side * 0.04]);
+}
+
+export const getAirlockLength = (hallway) => hallway.length + 2 * WALL;
+
 // The hallway between two rooms, with a door at each end. startZ is where the first room ends.
-export function createAirlock(builder, scene, colliders, startZ, play) {
-  const { panel, box, pipe, lamp, glow, block, materials } = builder;
-  const middleZ = startZ - AIRLOCK_LENGTH / 2;
+export function createAirlock(scene, colliders, materials, startZ, design, space, play) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const builder = createBuilder(group, colliders, materials);
+  const hallway = { ...design, startZ: startZ - WALL };
+  const endZ = hallway.startZ - hallway.length;
+  const chamberZ = endZ + hallway.chamber;
 
-  panel([DOOR_WIDTH, AIRLOCK_LENGTH], materials.path, [0, 0.004, middleZ], [-HALF_TURN, 0, 0]);
-  panel([DOOR_WIDTH, AIRLOCK_LENGTH], materials.ceiling, [0, DOOR_HEIGHT, middleZ], [HALF_TURN, 0, 0]);
-  for (const side of [-1, 1]) {
-    panel([HALLWAY, DOOR_HEIGHT], materials.hull, [(side * DOOR_WIDTH) / 2, DOOR_HEIGHT / 2, middleZ], [0, -side * HALF_TURN, 0]);
-    lamp(new THREE.BoxGeometry(0.03, 0.05, HALLWAY), COLORS.blue, [side * 0.97, 2.1, middleZ]);
-    block(side * (DOOR_WIDTH / 2 + WALL / 2), middleZ, WALL, HALLWAY);
-    for (const z of [-0.9, 0.5]) box([0.12, DOOR_HEIGHT, 0.16], materials.petrol, [side * 0.96, DOOR_HEIGHT / 2, middleZ + z]);
-  }
-  glow(COLORS.blue, 1, [0, 2.1, middleZ]);
+  const entry = createDoor(builder, group, colliders, startZ - WALL / 2, 1, play);
+  const exit = createDoor(builder, group, colliders, endZ - WALL / 2, -1, play);
+  addEnd(builder, hallway.startZ - 0.005, hallway.outline, -1);
+  addEnd(builder, endZ + 0.005, hallway.outline, 1);
+  colliders.push(...getWalls(hallway));
 
-  // Two pipes on the ceiling, with the nozzles that clean the player and fill the tank
-  const nozzles = [];
-  for (const x of [-0.55, 0.55]) {
-    pipe(0.045, HALLWAY, materials.steel, [x, DOOR_HEIGHT - 0.06, middleZ], [HALF_TURN, 0, 0]);
-    for (const z of [-1, 0, 1]) {
-      pipe(0.06, 0.1, materials.orange, [x, DOOR_HEIGHT - 0.13, middleZ + z]);
-      nozzles.push([x, DOOR_HEIGHT - 0.18, middleZ + z]);
-    }
-  }
-  const spray = createSpray(scene, nozzles, { fall: 2.1, size: 1.8 });
-  const entry = createDoor(builder, scene, colliders, startZ - WALL / 2, 1, play);
-  const exit = createDoor(builder, scene, colliders, startZ - AIRLOCK_LENGTH + WALL / 2, -1, play);
+  const tunnel = createTunnel(builder, hallway);
+  const parts = hallway.build({ builder, group, tunnel, hallway, startZ: hallway.startZ, space, play });
+  const spray = createSpray(group, parts.nozzles, { size: hallway.steam });
+  const light = parts.light ?? { color: new THREE.Color(hallway.color), strength: 1 };
+  joinMeshes(group);
+  let isSpraying = false;
+  let isArmed = false;
 
   return {
-    middleZ,
+    group,
     entry,
     exit,
-    setSpray: spray.setOn,
-    update(seconds) {
+    light,
+    closeZ: hallway.startZ - 1.5, // here the door closes behind the player
+    chamberZ, // here the last part starts, the one with the steam
+    middleZ: chamberZ - hallway.chamber / 2, // of that last part
+    open() {
+      isArmed = true;
+      entry.open();
+    },
+    setSpray(value) {
+      isSpraying = value;
+      spray.setOn(value);
+    },
+    // Where its light must be: above the player, but never outside.
+    getLightPlace(playerZ) {
+      const depth = Math.min(hallway.length - 1, Math.max(1, hallway.startZ - playerZ));
+      return getPlace(depth, 0, hallway);
+    },
+    // How much the ship shakes, and how dark it is
+    getShock: () => parts.getShock?.() ?? { shake: 0, dark: 0 },
+    update(seconds, player) {
       for (const part of [entry, exit, spray]) part.update(seconds);
+      parts.update(seconds, { depth: hallway.startZ - player.z, isSpraying, isArmed });
     },
   };
 }

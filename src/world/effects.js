@@ -68,6 +68,7 @@ export function createSparks(scene, [x, y, z]) {
 }
 
 // Steam that keeps coming out of some nozzles while it is on. "fall" is how many meters it goes down.
+// A nozzle is a point: x, y, z. It can also have how far its steam goes to the side and up.
 export function createSpray(scene, nozzles, { fall, size }) {
   const SECONDS = 1.7;
   const PUFFS = 11; // of each nozzle
@@ -92,6 +93,7 @@ export function createSpray(scene, nozzles, { fall, size }) {
     update(seconds) {
       for (const puff of puffs) {
         const { sprite, nozzle, sideX, sideZ } = puff;
+        const [x, y, z, pushX = 0, pushY = -fall] = nozzle;
         if (!isOn && !sprite.visible) continue;
         puff.age += seconds / SECONDS;
         if (puff.age < 0) continue;
@@ -100,7 +102,7 @@ export function createSpray(scene, nozzles, { fall, size }) {
         puff.age %= 1;
         // Fast at the nozzle, slow near the floor
         const way = 1 - (1 - puff.age) ** 2;
-        sprite.position.set(nozzle[0] + sideX * way, nozzle[1] - fall * way, nozzle[2] + sideZ * way);
+        sprite.position.set(x + (pushX + sideX) * way, y + pushY * way, z + sideZ * way);
         sprite.scale.setScalar(size * (0.15 + way));
         sprite.material.opacity = 0.9 * Math.min(1, puff.age * 12) * (1 - puff.age);
       }

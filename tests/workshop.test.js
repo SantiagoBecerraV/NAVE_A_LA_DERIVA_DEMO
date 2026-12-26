@@ -3,7 +3,7 @@ import { chargePuzzle } from '../src/puzzles/charge.js';
 import { gripForcePuzzle } from '../src/puzzles/gripForce.js';
 import { routeStepsPuzzle } from '../src/puzzles/routeSteps.js';
 import { PLAYER_RADIUS } from '../src/world/movement.js';
-import { getRobotPose, isInTheWay, LOAD_RADIUS, ROUTE_SECONDS, WORKSHOP_LENGTH } from '../src/world/route.js';
+import { getRobotPose, isInTheWay, LOAD_RADIUS, ROBOT_RADIUS, ROUTE_SECONDS, WORKSHOP_LENGTH } from '../src/world/route.js';
 import { expectHint, solve } from './solve.js';
 
 describe('charge puzzle', () => {
@@ -76,8 +76,12 @@ describe('route of the robot', () => {
     expect(isInTheWay(doorEdge, [{ ...start.load, radius: LOAD_RADIUS }])).toBe(true);
 
     const { robot, load } = getRobotPose(ROUTE_SECONDS);
-    // A player that walks through the middle does not touch them.
-    for (const { x } of [robot, load]) expect(Math.abs(x)).toBeGreaterThan(1 + LOAD_RADIUS);
+    // A player that walks out through the door does not touch them, also at its left edge.
+    const nearest = { x: -1 + PLAYER_RADIUS, z: robot.z };
+    const circles = [{ ...robot, radius: ROBOT_RADIUS }, { ...load, radius: LOAD_RADIUS }];
+    expect(isInTheWay(nearest, circles)).toBe(false);
+    // The robot has space to turn: its arms are wide.
+    expect(robot.x - load.x).toBeGreaterThan(1.95);
     expect(load.y).toBe(0);
     expect(robot).toMatchObject({ dock: 1, free: 1, arms: 0, lift: 0 });
     expect(robot.swing).toBeCloseTo(0);

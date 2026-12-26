@@ -23,9 +23,10 @@ const CHANGES = [
   { seconds: 1.1, lift: 1, sound: 'robotLift' },
   { seconds: 1.8, z: -8.4 },
   { seconds: 1.2, turn: Math.PI * 1.5 },
-  { seconds: 1.6, x: -2.7 },
+  { seconds: 1.7, x: -3 },
   { seconds: 0.8, lift: 0, sound: 'robotDrop' },
   { seconds: 0.6, arms: 0 },
+  { seconds: 0.9, x: -2.2 }, // walks back, so its arms do not touch the load when it turns
   { seconds: 1, turn: Math.PI * 2 },
 ];
 const STEPS = CHANGES.reduce((steps, change) => [...steps, { ...steps.at(-1), sound: undefined, ...change }], [START]);

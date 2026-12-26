@@ -113,7 +113,7 @@ function addProps(builder, group, colliders, startZ, energy, [leftWall, rightWal
   label('Brazos de repuesto', [1.6, 0.2], [-0.35, 3.34, 0.03], undefined, { background: '#f4c542' }, rack);
 
   // Where the load must go
-  const [x, z] = [-4.08, -8.4];
+  const { x, z } = getRobotPose(ROUTE_SECONDS).load;
   for (const [sideX, sideZ] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
     panel([0.7, 0.1], materials.hazard, [x + sideX * 0.65, 0.01, z + sideZ * 1.1], [-HALF_TURN, 0, 0]);
     panel([0.1, 0.7], materials.hazard, [x + sideX * 0.95, 0.01, z + sideZ * 0.8], [-HALF_TURN, 0, 0]);

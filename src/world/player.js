@@ -11,14 +11,16 @@ import {
 } from './movement.js';
 
 const EYE_HEIGHT = 1.65;
-const STEP_LENGTH = 1.55; // meters between two footsteps
+// Meters between two footsteps
+const WALK_STEP = 1.7;
+const RUN_STEP = 1.9;
 
 export function createPlayer(camera, canvas, start, colliders, play) {
   const controls = new PointerLockControls(camera, canvas);
   const keys = new Set();
   const angles = new THREE.Euler(0, 0, 0, 'YXZ');
   const stamina = createStamina();
-  let walked = 0; // meters since the last footstep
+  let walked = WALK_STEP / 2; // meters since the last footstep
 
   camera.position.set(start.x, EYE_HEIGHT, start.z);
 
@@ -65,7 +67,7 @@ export function createPlayer(camera, canvas, start, colliders, play) {
     walked += Math.hypot(next.x - camera.position.x, next.z - camera.position.z);
     camera.position.x = next.x;
     camera.position.z = next.z;
-    if (walked < STEP_LENGTH) return;
+    if (walked < (isRunning ? RUN_STEP : WALK_STEP)) return;
     walked = 0;
     play('step', isRunning);
   }

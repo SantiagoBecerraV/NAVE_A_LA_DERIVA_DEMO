@@ -172,9 +172,9 @@ export function createSpace(scene) {
       view.quaternion.setFromUnitVectors(from, direction.clone().normalize());
     },
     // From 0 (far) to 1 (at the window). At both ends it is not visible.
-    setRock(progress) {
+    setRock(progress, from = CRASH_START, to = CRASH_END) {
       crashRock.visible = progress > 0 && progress < 1;
-      crashRock.position.lerpVectors(CRASH_START, CRASH_END, progress);
+      crashRock.position.lerpVectors(from, to, progress);
       crashRock.rotation.set(progress * 5, progress * 3, 0);
     },
     // The ship falls towards the planet: from 0 (start) to 1 (no time left).
