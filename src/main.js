@@ -128,9 +128,9 @@ function enterLevel() {
 
 // Draws every room once, from above, while the page loads. The graphics card receives them now,
 // so the game does not stop for a moment when the level changes.
-const overview = new THREE.OrthographicCamera(-36, 36, 36, -36, 0.1, 60);
-overview.position.set(0, 30, -28);
-overview.lookAt(0, 0, -28);
+const overview = new THREE.OrthographicCamera(-48, 48, 48, -48, 0.1, 60);
+overview.position.set(0, 30, -40);
+overview.lookAt(0, 0, -40);
 for (const index of LEVELS.keys()) {
   ship.showRoom(index);
   renderer.shadowMap.needsUpdate = true;
@@ -174,8 +174,8 @@ function crossAirlock(seconds) {
   crossing = null;
   if (!LEVELS[level + 1]) {
     isShipOver = true;
-    showSign('Continuará', 'Bodega de carga');
-    showObjective('El nivel 4 está en construcción');
+    showSign('Continuará', 'Puente de mando');
+    showObjective('El nivel 5 está en construcción');
     return;
   }
   level += 1;

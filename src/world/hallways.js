@@ -1,4 +1,4 @@
-// The three hallways between the rooms. Each one has its own shape, light and way to clean the player.
+// The hallways after each room. Each one has its own shape, light and way to clean the player.
 import * as THREE from 'three';
 import { COLORS } from './builder.js';
 import { createImpact } from './impact.js';
@@ -237,16 +237,18 @@ function createRoundOutline(radius, centerY) {
 }
 
 // "chamber" is the last part, where the steam is. "walkWidth" goes from the middle to each wall, for the player.
+const SHOWER = {
+  length: 3,
+  chamber: 3,
+  walkWidth: 1.15,
+  outline: [[1, 0], [1.3, 0.35], [1.3, 2.15], [0.85, 2.7]],
+  steam: 1.6, // size of its clouds
+  color: COLORS.blue,
+  build: buildShower,
+};
+
 export const HALLWAYS = [
-  {
-    length: 3,
-    chamber: 3,
-    walkWidth: 1.15,
-    outline: [[1, 0], [1.3, 0.35], [1.3, 2.15], [0.85, 2.7]],
-    steam: 1.6, // size of its clouds
-    color: COLORS.blue,
-    build: buildShower,
-  },
+  SHOWER,
   {
     length: 17.4,
     chamber: 3.2,
@@ -270,4 +272,6 @@ export const HALLWAYS = [
     color: 0xcfe6ff,
     build: buildTube,
   },
+  // shortcut: after level 4 it is the same as the first one, until level 4 gets its art.
+  SHOWER,
 ];

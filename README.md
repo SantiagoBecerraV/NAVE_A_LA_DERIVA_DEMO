@@ -18,9 +18,11 @@ Abre la dirección que aparece en la terminal, normalmente `http://localhost:517
 Repara las tres averías de cada sala, en orden, y cruza la salida antes de quedarte sin oxígeno. El oxígeno dura 8, 5 o 3 minutos según la dificultad, y cada reparación fallida cuesta 0, 5 o 10 % de oxígeno. Entre dos salas hay una esclusa que recarga el oxígeno. Si pierdes, repites solo ese nivel.
 
 1. **Sala de despertar:** condicionales (`if`, `else`, `&&`).
-2. **Reactor:** arreglos y ciclos (`for`, `while`). La sala es una versión básica.
+2. **Reactor:** arreglos y ciclos (`for`, `while`).
+3. **Taller del robot:** funciones (parámetros y `return`).
+4. **Bodega de carga:** objetos y sus propiedades. La sala es una versión básica.
 
-Para empezar directamente en otro nivel, abre `http://localhost:5173/?nivel=2` o `http://localhost:5173/?nivel=3`.
+Para empezar directamente en otro nivel, cambia el número al final de `http://localhost:5173/?nivel=2`.
 
 ## Controles
 
