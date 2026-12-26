@@ -38,9 +38,11 @@ npm test
 npm run build
 ```
 
-## Voz de la nave
+## Audios de ElevenLabs
 
 Las cinco frases de la escena inicial se crearon con [ElevenLabs](https://elevenlabs.io) (elevenlabs.io), con el modelo `eleven_v4` y la voz "LUISA - PRESENTADORA NOTICIAS", y están guardadas en `src/sound/voice`. El juego no se conecta a ElevenLabs ni usa claves.
+
+Los pasos (`src/sound/steps.wav`) también son de ElevenLabs, con el modelo `eleven_text_to_sound_v3`. Son ocho pisadas recortadas de una misma toma.
 
 El sonido de robot, de altavoz y de pasillo se hace con código en `src/sound/speaker.js`.
 

@@ -1,32 +1,39 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createFootsteps } from '../src/sound/footsteps.js';
 
-// Keeps the notes and the noise of each step instead of playing them.
-function listen(count, isRunning) {
-  const steps = [];
-  const save = (type, frequency, options) => steps.at(-1).push({ frequency, ...options });
-  const playStep = createFootsteps({ playNoise: save, playTone: save });
-  for (let i = 0; i < count; i++) {
-    steps.push([]);
-    playStep(isRunning);
-  }
-  return steps;
+// Keeps what each step would play.
+function listen(count, isRunning, recording = {}) {
+  const played = [];
+  const connect = (node) => node;
+  const context = {
+    createGain: () => ({ gain: {}, connect }),
+    createBufferSource() {
+      const source = { playbackRate: {}, connect, start: (delay, from, seconds) => played.push({ from, seconds, speed: source.playbackRate.value }) };
+      return source;
+    },
+  };
+  const playStep = createFootsteps(context, {}, () => recording);
+  for (let i = 0; i < count; i++) playStep(isRunning);
+  return played;
 }
-const getLast = (step) => Math.max(...step.map(({ delay = 0 }) => delay));
 
 describe('footsteps', () => {
-  it('never sound twice the same', () => {
-    const heels = listen(20, false).map(([heel]) => heel.frequency);
-    expect(new Set(heels).size).toBe(20);
+  it('go through the whole recording, and then start again', () => {
+    const file = readFileSync('src/sound/steps.wav');
+    const seconds = (file.length - 44) / 2 / 44100; // 44 bytes of header, and 2 bytes for each sample
+    const steps = listen(9, false);
+    expect(new Set(steps.map(({ from }) => from)).size).toBe(8);
+    expect(steps[8].from).toBe(steps[0].from);
+    expect(steps[7].from + steps[7].seconds).toBeCloseTo(seconds, 2);
   });
 
-  it('are shorter when the player runs', () => {
-    const walking = Math.min(...listen(50, false).map(getLast));
-    const running = Math.max(...listen(50, true).map(getLast));
-    expect(running).toBeLessThan(walking);
+  it('are faster when the player runs', () => {
+    const [walking, running] = [false, true].map((isRunning) => listen(50, isRunning).map(({ speed }) => speed));
+    expect(Math.min(...running)).toBeGreaterThan(Math.max(...walking));
   });
 
-  it('fade in before they end, so the browser can play them', () => {
-    for (const sound of listen(50, true).flat()) expect(sound.attack).toBeLessThan(sound.seconds);
+  it('are silent while the recording is not ready', () => {
+    expect(listen(1, false, null)).toEqual([]);
   });
 });

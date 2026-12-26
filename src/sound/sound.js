@@ -1,11 +1,11 @@
-// The voice of the ship comes from audio files. The other sounds are made with code.
+// The voice of the ship and the footsteps come from audio files. The other sounds are made with code.
 import { createFootsteps } from './footsteps.js';
 import { createGameSounds, createHum } from './gameSounds.js';
 import { createIntroSounds } from './introSounds.js';
 import { createEcho, createSpeaker } from './speaker.js';
 import { createTools } from './tools.js';
 
-const voiceFiles = import.meta.glob('./voice/*.mp3', { eager: true, query: '?url', import: 'default' });
+const audioFiles = import.meta.glob(['./voice/*.mp3', './steps.wav'], { eager: true, query: '?url', import: 'default' });
 
 export function createSound() {
   let context = null;
@@ -19,8 +19,8 @@ export function createSound() {
   let voice = null;
   const clips = {};
   // Downloaded before the game starts, so the first line is ready on time.
-  const downloads = Object.entries(voiceFiles).map(async ([path, url]) => {
-    const id = path.match(/(\w+)\.mp3$/)[1];
+  const downloads = Object.entries(audioFiles).map(async ([path, url]) => {
+    const id = path.match(/(\w+)\.\w+$/)[1];
     return { id, data: await (await fetch(url)).arrayBuffer() };
   });
 
@@ -47,7 +47,7 @@ export function createSound() {
         .then(async ({ id, data }) => {
           clips[id] = await context.decodeAudioData(data);
         })
-        .catch((error) => console.error('No se pudo cargar una voz.', error));
+        .catch((error) => console.error('No se pudo cargar un audio.', error));
     }
   }
 
@@ -62,7 +62,7 @@ export function createSound() {
       const tools = createTools(context, createEcho(context, output));
       gameSounds = createGameSounds(tools);
       // With the long echo of the other sounds, there is a hiss behind each step.
-      gameSounds.step = createFootsteps(createTools(context, createEcho(context, output, { seconds: 0.4, highest: 1800 })));
+      gameSounds.step = createFootsteps(context, createEcho(context, output, { seconds: 0.4, highest: 1800 }), () => clips.steps);
       setReactor = createHum(context, output, tools);
     },
     playIntro(name) {
