@@ -94,7 +94,7 @@ let terminalIsOpen = false;
 let crossing = null; // inside an airlock: the oxygen at the start, and the seconds of steam
 let sinceWarning = 0; // seconds since the last warning of low oxygen
 let isNewLevel = false; // its sign was not on the screen yet
-let isShipOver = false; // there are no more levels
+let isStoryOver = false; // the ship is safe
 
 function isRepaired(puzzle) {
   return LEVELS[level].puzzles.indexOf(puzzle) < game.repairs;
@@ -109,9 +109,11 @@ function startNextRepair() {
   if (next) {
     ship.rooms[level].setTerminal(game.repairs, 'broken');
     showObjective(`Avería ${game.repairs + 1} de ${TOTAL_REPAIRS}: ${next.title}`);
-  } else {
+  } else if (ship.airlocks[level]) {
     ship.openAirlock(level);
     showObjective('Todo reparado: cruza la salida');
+  } else {
+    showObjective('Todo reparado: mira por la ventana');
   }
 }
 
@@ -128,9 +130,9 @@ function enterLevel() {
 
 // Draws every room once, from above, while the page loads. The graphics card receives them now,
 // so the game does not stop for a moment when the level changes.
-const overview = new THREE.OrthographicCamera(-52, 52, 52, -52, 0.1, 60);
-overview.position.set(0, 30, -43);
-overview.lookAt(0, 0, -43);
+const overview = new THREE.OrthographicCamera(-60, 60, 60, -60, 0.1, 60);
+overview.position.set(0, 30, -50);
+overview.lookAt(0, 0, -50);
 for (const index of LEVELS.keys()) {
   ship.showRoom(index);
   renderer.shadowMap.needsUpdate = true;
@@ -148,8 +150,8 @@ levelSign.addEventListener('animationend', () => (levelSign.hidden = true));
 
 // Between two levels: the door closes behind the player, the steam fills the tank and the next door opens.
 function crossAirlock(seconds) {
-  if (isShipOver) return;
   const airlock = ship.airlocks[level];
+  if (!airlock) return;
   if (!crossing) {
     if (game.repairs < TOTAL_REPAIRS || camera.position.z > airlock.closeZ) return;
     crossing = { oxygen: game.oxygen, seconds: 0 };
@@ -172,16 +174,20 @@ function crossAirlock(seconds) {
   airlock.setSpray(false);
   sound.play('refilled');
   crossing = null;
-  if (!LEVELS[level + 1]) {
-    isShipOver = true;
-    showSign('Continuará', 'Puente de mando');
-    showObjective('El nivel 5 está en construcción');
-    return;
-  }
   level += 1;
   history.replaceState(null, '', `?nivel=${level + 1}`);
   enterLevel();
   showGameDisplays();
+}
+
+// The last level has no exit: the story ends when the ship gets close to the station.
+function endStory() {
+  isStoryOver = true;
+  showSign('A salvo', 'Llegaste a la estación');
+  showObjective('Pulsa Esc para jugar otra vez');
+  // Now the restart goes back to the first level.
+  history.replaceState(null, '', '?nivel=1');
+  document.querySelector('#restart').textContent = 'Jugar desde el principio';
 }
 
 const terminal = createTerminal({
@@ -373,6 +379,7 @@ function update(elapsed) {
     if (ship.rooms[level].update?.(seconds, camera.position)) renderer.shadowMap.needsUpdate = true;
     ship.update(seconds, camera.position);
     crossAirlock(seconds);
+    if (!isStoryOver && ship.rooms[level].isOver?.()) endStory();
     showEnergy(player.stamina);
     sound.setReactor(ship.rooms[level].getHum?.(camera.position) ?? SILENCE);
     const index = findTerminal();

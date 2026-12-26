@@ -165,6 +165,7 @@ export function createSpace(scene) {
   crashRock.visible = false;
   scene.add(view, rocks.mesh, crashRock);
   let planetSize = 1;
+  const planetTurn = new THREE.Quaternion(); // what puts the planet in its place
 
   return {
     // The direction where the player sees the planet, or nothing for the side windows of the first room.
@@ -172,7 +173,16 @@ export function createSpace(scene) {
     setPlanet(direction = PLANET_POSITION, size = 1) {
       planetSize = size;
       const from = PLANET_POSITION.clone().normalize();
-      view.quaternion.setFromUnitVectors(from, direction.clone().normalize());
+      planetTurn.setFromUnitVectors(from, direction.clone().normalize());
+      view.quaternion.copy(planetTurn);
+    },
+    // The ship turns to the right, so everything far away goes to the left. The angle is in radians.
+    // It goes around the place of the player (z), or the ring of the planet would cross the room.
+    setTurn(angle, z) {
+      const up = new THREE.Vector3(0, 1, 0);
+      const center = new THREE.Vector3(0, 0, z);
+      view.quaternion.setFromAxisAngle(up, angle).multiply(planetTurn);
+      view.position.copy(center).sub(center.clone().applyAxisAngle(up, angle));
     },
     // From 0 (far) to 1 (at the window). At both ends it is not visible.
     setRock(progress, from = CRASH_START, to = CRASH_END) {

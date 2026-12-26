@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAirlock, getAirlockLength } from './airlock.js';
+import { createBridge } from './bridge.js';
 import { createBuilder } from './builder.js';
 import { createCargo } from './cargo.js';
 import { CARGO_LENGTH } from './crane.js';
@@ -12,27 +13,32 @@ import { createWorkshop } from './workshop.js';
 
 // Where the player sees the planet from each room: from the left window, through the dome of the reactor and through
 // the broken wall of the workshop. In the cargo bay it is under the broken floor, very close, and there is less light.
+// The bridge has the same view, because the glass tunnel between them would show the change.
 const LIGHT_STRENGTH = 5; // of the airlocks
+const BELOW = { planet: new THREE.Vector3(0.1, -0.62, -1), size: 1.45, light: 0.13 };
 const VIEWS = [
   { light: null }, // level 1 changes it with its lamps
   { planet: new THREE.Vector3(-0.55, 1, -0.6), light: 0.25 },
   { planet: new THREE.Vector3(0.75, -0.05, -1), light: 0.25 },
-  { planet: new THREE.Vector3(0.1, -0.62, -1), size: 1.45, light: 0.13 },
+  BELOW,
+  BELOW,
 ];
 
-// The whole ship: the rooms go one after another, with an airlock after each one. "play" makes a sound.
+// The whole ship: the rooms go one after another, with an airlock between them. "play" makes a sound.
 export function createShip(scene, titles, play) {
   const colliders = [];
   const builder = createBuilder(scene, colliders);
-  const [firstLength, secondLength, thirdLength] = HALLWAYS.map(getAirlockLength);
+  const [firstLength, secondLength, thirdLength, fourthLength] = HALLWAYS.map(getAirlockLength);
   const reactorStart = ROOM_END - firstLength;
   const reactorEnd = reactorStart - REACTOR_LENGTH;
   const workshopStart = reactorEnd - secondLength;
   const workshopEnd = workshopStart - WORKSHOP_LENGTH;
   const cargoStart = workshopEnd - thirdLength;
+  const cargoEnd = cargoStart - CARGO_LENGTH;
+  const bridgeStart = cargoEnd - fourthLength;
   const space = createSpace(scene);
 
-  const airlocks = [ROOM_END, reactorEnd, workshopEnd, cargoStart - CARGO_LENGTH].map((z, i) =>
+  const airlocks = [ROOM_END, reactorEnd, workshopEnd, cargoEnd].map((z, i) =>
     createAirlock(scene, colliders, builder.materials, z, HALLWAYS[i], space, play),
   );
   const rooms = [
@@ -40,6 +46,7 @@ export function createShip(scene, titles, play) {
     createReactor(scene, colliders, builder.materials, reactorStart, titles[1], play),
     createWorkshop(scene, colliders, builder.materials, workshopStart, titles[2], play),
     createCargo(scene, colliders, builder.materials, cargoStart, titles[3], play),
+    createBridge(scene, colliders, builder.materials, bridgeStart, titles[4], space, play),
   ];
 
   // The airlocks share one light, because each light makes the game slower. It follows the player.

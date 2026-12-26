@@ -21,6 +21,7 @@ Repara las tres averías de cada sala, en orden, y cruza la salida antes de qued
 2. **Reactor:** arreglos y ciclos (`for`, `while`).
 3. **Taller del robot:** funciones (parámetros y `return`).
 4. **Bodega de carga:** objetos y sus propiedades. El fondo está abierto al espacio y se cruza sobre contenedores.
+5. **Puente de mando:** todo lo anterior mezclado. Es el último nivel: no tiene salida, la historia termina al arrancar los motores.
 
 Para empezar directamente en otro nivel, cambia el número al final de `http://localhost:5173/?nivel=2`.
 
