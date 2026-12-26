@@ -14,7 +14,7 @@ export function createFootsteps(context, output, getRecording) {
     // A runner steps faster and harder. The small change makes each step different from the last time.
     step.playbackRate.value = (isRunning ? 1.12 : 1) * (0.96 + Math.random() * 0.08);
     const loudness = context.createGain();
-    loudness.gain.value = (isRunning ? 1.25 : 1) * (0.9 + Math.random() * 0.2);
+    loudness.gain.value = (isRunning ? 0.88 : 0.7) * (0.9 + Math.random() * 0.2);
     step.connect(loudness).connect(output);
     // In order, so the left foot always comes after the right one.
     step.start(0, next * STEP_SECONDS, STEP_SECONDS);
