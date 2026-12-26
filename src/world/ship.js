@@ -10,10 +10,15 @@ import { createSpace } from './space.js';
 import { WORKSHOP_LENGTH } from './route.js';
 import { createWorkshop } from './workshop.js';
 
-// Where the player sees the planet from each room: from the left window, through the dome of the reactor and
-// through the broken wall of the workshop. The cargo bay has no windows.
+// Where the player sees the planet from each room: from the left window, through the dome of the reactor and through
+// the broken wall of the workshop. In the cargo bay it is under the broken floor, very close, and there is less light.
 const LIGHT_STRENGTH = 5; // of the airlocks
-const PLANET_DIRECTIONS = [undefined, new THREE.Vector3(-0.55, 1, -0.6), new THREE.Vector3(0.75, -0.05, -1)];
+const VIEWS = [
+  { light: null }, // level 1 changes it with its lamps
+  { planet: new THREE.Vector3(-0.55, 1, -0.6), light: 0.25 },
+  { planet: new THREE.Vector3(0.75, -0.05, -1), light: 0.25 },
+  { planet: new THREE.Vector3(0.1, -0.62, -1), size: 1.45, light: 0.13 },
+];
 
 // The whole ship: the rooms go one after another, with an airlock after each one. "play" makes a sound.
 export function createShip(scene, titles, play) {
@@ -63,7 +68,8 @@ export function createShip(scene, titles, play) {
       lightAirlock(player.z);
     },
     canRun: (z) => airlocks.every((airlock) => airlock.canRun(z)),
-    getShock: () => airlocks[current].getShock(),
+    // How much the ship shakes, how dark it is, and how far down the floor of the player is.
+    getShock: (index) => rooms[index].getShock?.() ?? airlocks[current].getShock(),
     // How close the ship is to the planet, from 0 to 1.
     setDanger: space.setDanger,
     // Movement that is only decoration. Time in seconds.
@@ -75,12 +81,12 @@ export function createShip(scene, titles, play) {
     showRoom(index) {
       rooms.forEach(({ group }, i) => (group.visible = i === index));
       airlocks.forEach(({ group }, i) => (group.visible = i === index || i === index - 1));
-      space.setPlanet(PLANET_DIRECTIONS[index]);
+      const { planet, size, light } = VIEWS[index];
+      space.setPlanet(planet, size);
       // The player comes in from the airlock before the room.
       current = Math.max(0, index - 1);
       lightAirlock(airlocks[current].middleZ);
-      // Level 1 changes it with its lights.
-      if (index > 0) scene.environmentIntensity = 0.25;
+      if (light) scene.environmentIntensity = light;
     },
   };
 }

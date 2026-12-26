@@ -434,6 +434,60 @@ const SCREENS = {
   repaired: { background: '#0f3324', header: '#6fcf7a', text: '#e4f6e2', status: 'Reparado', action: 'Funciona' },
 };
 
+const CARGO_SCREENS = {
+  off: { line: '#3b3323', status: 'Sin energía', action: '' },
+  broken: { line: '#ffb02e', status: 'Avería', action: 'Pulsa E para reparar' },
+  repaired: { line: '#7ee08a', status: 'Reparado', action: 'Funciona' },
+};
+
+// The screen of the crane terminals: only one color, like an old monitor, with a drawing of the claw and its container.
+export function createCargoScreenTexture(title, state) {
+  const { line, status, action } = CARGO_SCREENS[state];
+  return makeTexture(960, 560, (context, width, height) => {
+    context.fillStyle = state === 'repaired' ? '#06170c' : '#160e04';
+    context.fillRect(0, 0, width, height);
+    context.strokeStyle = line;
+    context.fillStyle = line;
+    context.globalAlpha = 0.16;
+    for (let i = 0; i <= width; i += 48) context.fillRect(i, 0, 2, height);
+    for (let i = 0; i <= height; i += 48) context.fillRect(0, i, width, 2);
+    context.globalAlpha = 1;
+    context.lineWidth = 6;
+    context.strokeRect(14, 14, width - 28, height - 28);
+
+    // Cable, claw and container
+    context.beginPath();
+    context.moveTo(165, 17);
+    context.lineTo(165, 150);
+    for (const side of [-1, 1]) {
+      context.moveTo(165, 150);
+      context.lineTo(165 + side * 104, 176);
+      context.lineTo(165 + side * 104, 262);
+      context.lineTo(165 + side * 82, 262);
+    }
+    context.stroke();
+    context.strokeRect(80, 214, 170, 150);
+    for (let i = 1; i < 6; i++) context.fillRect(78 + i * 28, 232, 4, 114);
+    context.setLineDash([16, 12]);
+    context.strokeRect(80, 414, 170, 96);
+    context.setLineDash([]);
+
+    context.fillRect(316, 56, width - 372, 92);
+    context.textBaseline = 'middle';
+    context.fillStyle = '#160e04';
+    context.font = `600 62px ${FONT}`;
+    context.fillText(status, 342, 106);
+    context.fillStyle = line;
+    context.font = `600 76px ${FONT}`;
+    // One word in each line, so it is easy to read from far.
+    title.split(' ').forEach((word, i) => context.fillText(word, 316, 226 + i * 84, width - 356));
+    context.font = `400 48px ${FONT}`;
+    context.fillText(action, 316, 478, width - 356);
+    context.fillStyle = 'rgba(0, 0, 0, 0.22)'; // lines of an old monitor
+    for (let y = 0; y < height; y += 6) context.fillRect(0, y, width, 2);
+  });
+}
+
 // The screen of a ship terminal. State: "off", "broken" or "repaired".
 export function createScreenTexture(title, state) {
   const { background, header, text, status, action, fixedTitle = title } = SCREENS[state];

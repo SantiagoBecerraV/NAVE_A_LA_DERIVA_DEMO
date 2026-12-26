@@ -164,10 +164,13 @@ export function createSpace(scene) {
   crashRock.scale.setScalar(1.9);
   crashRock.visible = false;
   scene.add(view, rocks.mesh, crashRock);
+  let planetSize = 1;
 
   return {
     // The direction where the player sees the planet, or nothing for the side windows of the first room.
-    setPlanet(direction = PLANET_POSITION) {
+    // With a size of more than 1 it is closer.
+    setPlanet(direction = PLANET_POSITION, size = 1) {
+      planetSize = size;
       const from = PLANET_POSITION.clone().normalize();
       view.quaternion.setFromUnitVectors(from, direction.clone().normalize());
     },
@@ -179,7 +182,7 @@ export function createSpace(scene) {
     },
     // The ship falls towards the planet: from 0 (start) to 1 (no time left).
     setDanger(level) {
-      planet.position.copy(PLANET_POSITION).multiplyScalar(1 - level * 0.4);
+      planet.position.copy(PLANET_POSITION).multiplyScalar((1 - level * 0.4) / planetSize);
     },
     update(time) {
       rocks.update(time);

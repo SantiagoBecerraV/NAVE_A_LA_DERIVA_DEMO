@@ -128,9 +128,9 @@ function enterLevel() {
 
 // Draws every room once, from above, while the page loads. The graphics card receives them now,
 // so the game does not stop for a moment when the level changes.
-const overview = new THREE.OrthographicCamera(-48, 48, 48, -48, 0.1, 60);
-overview.position.set(0, 30, -40);
-overview.lookAt(0, 0, -40);
+const overview = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 60);
+overview.position.set(0, 30, -43);
+overview.lookAt(0, 0, -43);
 for (const index of LEVELS.keys()) {
   ship.showRoom(index);
   renderer.shadowMap.needsUpdate = true;
@@ -391,13 +391,13 @@ function update(elapsed) {
 
 // Draws one image. After a hit the ship is dark and the camera shakes, but the player does not move.
 function draw(time) {
-  const { shake, dark } = ship.getShock();
+  const { shake, dark, drop = 0 } = ship.getShock(level);
   renderer.toneMappingExposure = EXPOSURE * (1 - 0.9 * dark);
   const strength = reducedMotion.matches || !player.controls.isLocked ? 0 : shake;
   const position = camera.position.clone();
   const turn = camera.quaternion.clone();
   // Waves of different speeds look like a random shake.
-  camera.position.y += Math.sin(time * 61) * 0.07 * strength;
+  camera.position.y += Math.sin(time * 61) * 0.07 * strength - (reducedMotion.matches ? 0 : drop);
   camera.rotateX(Math.sin(time * 53) * 0.035 * strength);
   camera.rotateZ((Math.sin(time * 38) * 0.05 + 0.09) * strength);
   renderer.render(scene, camera);

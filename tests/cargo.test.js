@@ -2,7 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { findRowPuzzle } from '../src/puzzles/findRow.js';
 import { totalWeightPuzzle } from '../src/puzzles/totalWeight.js';
 import { unlockContainerPuzzle } from '../src/puzzles/unlockContainer.js';
-import { CARGO_LENGTH, CONTAINER, getBridge, getCranePose, PITS, PLATFORMS, TRIPS } from '../src/world/crane.js';
+import {
+  BACK_BARRIER,
+  CARGO_LENGTH,
+  CONTAINER,
+  getBridge,
+  getBrokenPose,
+  getCranePose,
+  getDrop,
+  HANG_SECONDS,
+  isOnWeakPart,
+  isOutOfBridge,
+  PITS,
+  PLATFORMS,
+  TRIPS,
+} from '../src/world/crane.js';
 import { movePlayer } from '../src/world/movement.js';
 
 const PLAYER_HEIGHT = 1.8;
@@ -129,15 +143,71 @@ describe('bridges of the cargo bay', () => {
     const { from, to } = TRIPS[index];
     expect(getCranePose(index, 0).container).toEqual(from);
     expect(getCranePose(index, 1).container).toEqual(to);
+    let last = getCranePose(index, 0);
     // The crane starts where it finished the last trip.
-    if (index > 0) expect(getCranePose(index, 0).hook).toEqual(getCranePose(index - 1, 1).hook);
-
-    let last = getCranePose(index, 0).container;
-    for (let progress = 0.001; progress <= 1; progress += 0.001) {
-      const { container } = getCranePose(index, progress);
-      const moves = Math.hypot(container.x - last.x, container.z - last.z) > 1e-6;
-      if (moves) expect(container.y - CONTAINER.height).toBeGreaterThan(PLAYER_HEIGHT);
-      last = container;
+    if (index > 0) {
+      const { x, y, z } = getCranePose(index - 1, 1);
+      expect(last).toMatchObject({ x, y, z });
     }
+
+    for (let progress = 0.001; progress <= 1; progress += 0.001) {
+      const pose = getCranePose(index, progress);
+      const { container } = pose;
+      const jump = Math.hypot(container.x - last.container.x, container.y - last.container.y, container.z - last.container.z);
+      expect(jump).toBeLessThan(0.15);
+      const moves = Math.hypot(container.x - last.container.x, container.z - last.container.z) > 1e-6;
+      if (moves) expect(container.y - CONTAINER.height).toBeGreaterThan(PLAYER_HEIGHT);
+      // The claw opens only when the platforms hold the container.
+      if (pose.grip < last.grip) expect(pose.latch).toBe(1);
+      last = pose;
+    }
+    // When the player crosses, the claw is far above.
+    expect(last.y).toBeGreaterThan(PLAYER_HEIGHT + 1);
+    expect(last).toMatchObject({ grip: 0, latch: 1 });
+  });
+});
+
+describe('the bridge that falls', () => {
+  const FRAME = 1 / 60;
+
+  // Walks to the right like in the game: at each frame the bridge looks where the player is.
+  function cross(speed) {
+    const obstacles = [...PITS];
+    let position = { x: -4, z: -10.7 };
+    let strain = null;
+    for (let time = 0; time < 20; time += FRAME) {
+      position = movePlayer(position, { x: speed * FRAME, z: 0 }, obstacles);
+      if (strain === null && isOnWeakPart(position)) {
+        strain = 0;
+        obstacles.push(BACK_BARRIER);
+      }
+      if (strain !== null && isOutOfBridge(position)) return { position, obstacles: [...obstacles, getBridge(TRIPS[1])] };
+    }
+    return null;
+  }
+
+  it.each([['slowly', 0.5], ['walking', 3.5], ['running', 5.2]])('lets the player pass %s, and then nobody can go back', (_, speed) => {
+    const { position, obstacles } = cross(speed);
+    // The player is not trapped in the barrier.
+    expect(movePlayer(position, { x: 0.1, z: 0 }, obstacles).x).toBeGreaterThan(position.x);
+    let back = position;
+    for (let i = 0; i < 200; i++) back = movePlayer(back, { x: -0.05, z: 0 }, obstacles);
+    expect(back.x).toBeGreaterThan(2.2);
+  });
+
+  it('starts level with the floor, hangs, and then goes far away', () => {
+    expect(getBrokenPose(0, null)).toMatchObject({ x: 0, angle: 0 });
+    // The step down is small while the player is on it.
+    for (let time = 0; time < 5; time += 0.05) {
+      expect(getDrop({ x: -1.1, z: -10.7 }, getBrokenPose(time, null))).toBeLessThan(0.45);
+    }
+    expect(getBrokenPose(3, HANG_SECONDS).angle).toBeGreaterThan(0.4);
+    let last = 0;
+    for (let time = HANG_SECONDS; time < 16; time += 0.1) {
+      const { y } = getBrokenPose(3, time);
+      expect(y).toBeLessThan(last);
+      last = y;
+    }
+    expect(last).toBeLessThan(-80);
   });
 });

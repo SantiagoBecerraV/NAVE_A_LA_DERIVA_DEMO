@@ -102,6 +102,79 @@ export function createGameSounds({ playNoise, playTone }) {
       playTone('sawtooth', 100, { to: 70, loudness: 0.06, attack: 0.005, seconds: 0.22 });
     },
 
+    // Level 4. The sounds of the crane last as long as each movement, in seconds.
+    craneMoves(seconds) {
+      playClunk(0, 0.4);
+      playTone('sawtooth', 62, { to: 84, loudness: 0.12, attack: 0.15, hold: seconds * 0.6, seconds });
+      playNoise('bandpass', 640, { to: 820, loudness: 0.22, attack: 0.2, hold: seconds * 0.5, seconds });
+      // The wheels go over the joints of the rail.
+      for (let delay = 0.3; delay < seconds - 0.1; delay += 0.24) playNoise('bandpass', 1500, { loudness: 0.12, attack: 0.002, seconds: 0.05, delay });
+      playClunk(seconds, 0.45);
+    },
+    craneGoesDown(seconds) {
+      playTone('square', 128, { to: 74, loudness: 0.06, attack: 0.08, hold: seconds * 0.6, seconds });
+      playTone('sine', 940, { to: 610, loudness: 0.03, attack: 0.1, hold: seconds * 0.6, seconds });
+      for (let delay = 0; delay < seconds; delay += 0.07) playNoise('bandpass', 2900, { loudness: 0.08, attack: 0.001, seconds: 0.03, delay });
+    },
+    clawCloses() {
+      playNoise('bandpass', 2500, { to: 1300, loudness: 0.28, attack: 0.04, seconds: 0.5 });
+      playTone('triangle', 240, { to: 130, loudness: 0.12, attack: 0.05, seconds: 0.55 });
+      for (const delay of [0.52, 0.6]) playClunk(delay, 0.9);
+      playTone('sine', 377, { loudness: 0.08, attack: 0.002, seconds: 1, delay: 0.6 });
+    },
+    craneLifts(seconds) {
+      // The cables get tight, and the motor suffers.
+      playTone('triangle', 96, { to: 178, loudness: 0.2, attack: 0.05, seconds: 0.5 });
+      playTone('sawtooth', 44, { to: 69, loudness: 0.17, attack: 0.2, hold: seconds * 0.6, seconds });
+      playNoise('bandpass', 390, { to: 560, loudness: 0.3, attack: 0.2, hold: seconds * 0.5, seconds });
+    },
+    weld() {
+      // The latches fall on the container, and then the metal melts.
+      for (const delay of [0.05, 0.14]) playClunk(delay, 1);
+      playTone('square', 100, { loudness: 0.05, attack: 0.02, hold: 0.7, seconds: 1.05, delay: 0.25 });
+      for (let i = 0; i < 26; i++) {
+        playNoise('highpass', 3200 + Math.random() * 3000, { loudness: 0.1 + Math.random() * 0.1, attack: 0.001, seconds: 0.03 + Math.random() * 0.05, delay: 0.24 + i * 0.04 });
+      }
+      playNoise('bandpass', 5200, { to: 1500, loudness: 0.12, attack: 0.02, seconds: 0.9, delay: 1.25 });
+    },
+    clawOpens() {
+      playNoise('bandpass', 1500, { to: 3300, loudness: 0.24, attack: 0.02, seconds: 0.45 });
+      playTone('triangle', 130, { to: 250, loudness: 0.1, attack: 0.04, seconds: 0.4 });
+      playClunk(0.4, 0.35);
+    },
+    gate() {
+      for (let i = 0; i < 4; i++) playNoise('bandpass', 1900 - i * 260, { loudness: 0.2, attack: 0.002, seconds: 0.06, delay: i * 0.06 });
+      playNotes([587, 880], { gap: 0.12, loudness: 0.14, seconds: 0.5, delay: 0.26 });
+    },
+    // The bridge fails: the latches jump and the metal cries.
+    bridgeBreaks() {
+      for (const delay of [0, 0.11]) playNoise('bandpass', 1700, { to: 500, loudness: 0.85, attack: 0.001, seconds: 0.16, delay });
+      playTone('sine', 74, { to: 33, loudness: 0.55, attack: 0.003, seconds: 0.9 });
+      for (const note of [310, 337]) playTone('sawtooth', note, { to: note * 0.62, loudness: 0.075, attack: 0.05, hold: 0.4, seconds: 1.5, delay: 0.1 });
+      playNoise('bandpass', 900, { to: 1500, loudness: 0.2, attack: 0.3, hold: 0.4, seconds: 1.4, delay: 0.2 });
+    },
+    // It hits the platform and stays there, held by two latches.
+    bridgeHangs() {
+      playTone('sawtooth', 190, { to: 88, loudness: 0.11, attack: 0.02, seconds: 0.4 });
+      playClunk(0.4, 1.3);
+      for (const note of [146, 233, 391]) playTone('sine', note, { loudness: 0.13, attack: 0.002, seconds: 1.3, delay: 0.4 });
+      for (const [delay, note] of [[0.7, 520], [1.05, 610]]) playTone('sawtooth', note, { to: note * 1.35, loudness: 0.045, attack: 0.08, seconds: 0.36, delay });
+    },
+    // It breaks free and goes away. Its last hit comes from far below.
+    bridgeFalls() {
+      for (const delay of [0, 0.05]) playNoise('bandpass', 2300, { to: 700, loudness: 0.8, attack: 0.001, seconds: 0.14, delay });
+      playNoise('lowpass', 1300, { to: 70, loudness: 0.7, attack: 0.25, hold: 0.3, seconds: 3 });
+      playTone('triangle', 420, { to: 46, loudness: 0.16, attack: 0.1, hold: 0.3, seconds: 2.6 });
+      playClunk(1.35, 0.5);
+      playNoise('lowpass', 140, { to: 40, loudness: 0.75, attack: 0.02, seconds: 2.2, delay: 1.5 });
+    },
+    // The hull under pressure. Never the same twice.
+    creak() {
+      const note = 90 + Math.random() * 130;
+      playTone('sawtooth', note, { to: note * (0.7 + Math.random() * 0.7), loudness: 0.035, attack: 0.3, hold: 0.3, seconds: 1.4 });
+      playNoise('bandpass', note * 6, { to: note * 3, loudness: 0.12, attack: 0.4, seconds: 1.8 });
+    },
+
     // Doors. They last 1.5 seconds, like the movement.
     doorOpens() {
       playClunk(0, 0.5);

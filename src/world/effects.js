@@ -34,7 +34,8 @@ export function createSteam(scene) {
   };
 }
 
-export function createSparks(scene, [x, y, z]) {
+// The sparks stop at the height of the floor.
+export function createSparks(scene, [x, y, z], floor = 0.03) {
   const SECONDS = 1.6;
   const speeds = Array.from({ length: 90 }, () => [random(-2.6, 0.6), random(-0.5, 2), random(-1.8, 1.8)]);
   const geometry = new THREE.BufferGeometry();
@@ -60,7 +61,7 @@ export function createSparks(scene, [x, y, z]) {
     if (!sparks.visible) return;
     speeds.forEach(([speedX, speedY, speedZ], i) => {
       const height = y + speedY * seconds - 4.9 * seconds * seconds;
-      geometry.attributes.position.setXYZ(i, x + speedX * seconds, Math.max(0.03, height), z + speedZ * seconds);
+      geometry.attributes.position.setXYZ(i, x + speedX * seconds, Math.max(floor, height), z + speedZ * seconds);
     });
     geometry.attributes.position.needsUpdate = true;
     sparks.material.opacity = 1 - seconds / SECONDS;

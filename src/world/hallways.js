@@ -154,6 +154,21 @@ function buildBends({ builder, group, tunnel, hallway, startZ, space, play }) {
   return { nozzles, update: impact.update, getShock: impact.getShock, light: impact.light };
 }
 
+// Moves something with nozzles to the exit and back while the steam is on. It takes four seconds.
+function createWasher(washer, nozzles, { startZ, length, chamber }) {
+  let washed = 0; // seconds
+  function move() {
+    const way = (1 - Math.cos((washed * Math.PI) / 2)) / 2;
+    washer.position.z = startZ - (length - chamber + 0.35) - way * (chamber - 0.8);
+    for (const nozzle of nozzles) nozzle[2] = washer.position.z;
+  }
+  move();
+  return (seconds) => {
+    washed += seconds;
+    move();
+  };
+}
+
 // From level 3 to 4: a round tunnel for cargo. Its rings turn on one after another in front of the player.
 function buildTube({ builder, group, tunnel, hallway, startZ }) {
   const { add, box, pipe, lamp, label, materials } = builder;
@@ -200,16 +215,7 @@ function buildTube({ builder, group, tunnel, hallway, startZ }) {
     return [x * 1.22, centerY + y * 1.22, 0, -x * 0.9, -y * 1.2 - 0.3];
   });
 
-  let washed = 0; // seconds
-  function moveWasher() {
-    // Goes to the exit and comes back in four seconds.
-    const way = (1 - Math.cos((washed * Math.PI) / 2)) / 2;
-    const z = startZ - (length - chamber + 0.35) - way * (chamber - 0.8);
-    washer.position.z = z;
-    for (const nozzle of nozzles) nozzle[2] = z;
-  }
-  moveWasher();
-
+  const moveWasher = createWasher(washer, nozzles, hallway);
   const on = new THREE.Color(0xdff4ff);
   const off = new THREE.Color(0x14272d);
   return {
@@ -220,9 +226,70 @@ function buildTube({ builder, group, tunnel, hallway, startZ }) {
         ring.power += (target - ring.power) * Math.min(1, seconds * 7);
         ring.material.color.lerpColors(off, on, ring.power);
       }
-      if (!isSpraying) return;
-      washed += seconds;
-      moveWasher();
+      if (isSpraying) moveWasher(seconds);
+    },
+  };
+}
+
+// From level 4 to 5: the clean way to the bridge, all white. Arrows of light run to the exit, and a frame of light
+// goes over the player to clean the suit.
+function buildScanner({ builder, group, tunnel, hallway, startZ }) {
+  const { add, box, lamp, label, materials } = builder;
+  const { length, chamber, outline } = hallway;
+  const [[floorX], [wallX, wallY], [topX, topY]] = outline;
+  tunnel.addShell({ floor: materials.path, wall: materials.enamel, ceiling: materials.dark });
+  for (let depth = 0.15; depth < length; depth += 1.115) tunnel.addRib(depth, 0.06, 0.1, materials.petrol);
+  const white = new THREE.MeshBasicMaterial({ color: 0xe6f4ff });
+  for (const side of [-1, 1]) {
+    // A line of light in the corner of each wall, and a dark band below
+    const corner = [[side * (wallX - 0.035), wallY - 0.05], [side * (wallX - 0.035), wallY + 0.05]];
+    tunnel.sweep(side === 1 ? corner : corner.toReversed(), white);
+    tunnel.sweepPipe(side * (topX - 0.12), topY - 0.08, 0.03, materials.orange);
+    tunnel.sweepPipe(side * (floorX + 0.03), 0.05, 0.05, materials.dark);
+    const lean = Math.atan2(topX - wallX, topY - wallY);
+    const sign = label('Puente de mando', [2, 0.24], [side * 1.24, 1.85, startZ - 2.35], [0, 0, 0], { background: '#17393f', color: '#f3ead6' });
+    sign.rotation.set(-lean, -side * HALF_TURN, 0, 'YXZ');
+  }
+
+  // Each arrow has two bars.
+  const arrows = Array.from({ length: 6 }, (_, i) => {
+    const light = lamp(new THREE.BoxGeometry(0.5, 0.012, 0.09), COLORS.blue, [0.2, 0.01, startZ - 0.8 - i * 1.05], [0, -0.65, 0]);
+    lamp(new THREE.BoxGeometry(0.5, 0.012, 0.09), 0, [-0.2, 0.01, startZ - 0.8 - i * 1.05], [0, 0.65, 0]).material = light.material;
+    return light.material;
+  });
+
+  const scanner = new THREE.Group();
+  scanner.userData.moves = true;
+  group.add(scanner);
+  const inside = [[floorX - 0.03, 0.06], [wallX - 0.12, wallY], [topX - 0.08, topY - 0.12]];
+  const corners = [...inside, ...inside.toReversed().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector3(x, y, 0));
+  corners.slice(1).forEach((to, i) => {
+    const line = new THREE.LineCurve3(corners[i], to);
+    add(new THREE.TubeGeometry(line, 1, 0.055, 12), materials.orange, [0, 0, 0], undefined, scanner);
+    add(new THREE.TubeGeometry(line, 1, 0.022, 8), NOZZLE_LIGHT, [0, 0, 0.05], undefined, scanner);
+  });
+  for (const corner of corners) box([0.16, 0.16, 0.16], materials.dark, corner.toArray(), undefined, scanner);
+  const nozzles = [[0, topY - 0.14, 0, -2]];
+  addNozzle(builder, scanner, [0, topY - 0.1, 0]);
+  for (const side of [-1, 1]) {
+    for (const y of [0.75, 1.9]) {
+      const x = side * (y < wallY ? 1.12 : 1.1);
+      addNozzle(builder, scanner, [x, y, 0], -side * HALF_TURN);
+      nozzles.push([x - side * 0.2, y, -side * 0.9, -0.3]);
+    }
+  }
+  const places = nozzles.map(([x, y, pushX, pushY]) => [x, y, 0, pushX, pushY]);
+  const moveScanner = createWasher(scanner, places, { startZ, length, chamber });
+
+  let time = 0;
+  const on = new THREE.Color(COLORS.blue);
+  const off = new THREE.Color(0x10262e);
+  return {
+    nozzles: places,
+    update(seconds, { isSpraying }) {
+      time += seconds;
+      arrows.forEach((material, i) => material.color.lerpColors(off, on, Math.max(0, Math.cos((time * 0.9 - i / 6) * Math.PI * 2)) ** 2));
+      if (isSpraying) moveScanner(seconds);
     },
   };
 }
@@ -237,18 +304,16 @@ function createRoundOutline(radius, centerY) {
 }
 
 // "chamber" is the last part, where the steam is. "walkWidth" goes from the middle to each wall, for the player.
-const SHOWER = {
-  length: 3,
-  chamber: 3,
-  walkWidth: 1.15,
-  outline: [[1, 0], [1.3, 0.35], [1.3, 2.15], [0.85, 2.7]],
-  steam: 1.6, // size of its clouds
-  color: COLORS.blue,
-  build: buildShower,
-};
-
 export const HALLWAYS = [
-  SHOWER,
+  {
+    length: 3,
+    chamber: 3,
+    walkWidth: 1.15,
+    outline: [[1, 0], [1.3, 0.35], [1.3, 2.15], [0.85, 2.7]],
+    steam: 1.6, // size of its clouds
+    color: COLORS.blue,
+    build: buildShower,
+  },
   {
     length: 17.4,
     chamber: 3.2,
@@ -272,6 +337,13 @@ export const HALLWAYS = [
     color: 0xcfe6ff,
     build: buildTube,
   },
-  // shortcut: after level 4 it is the same as the first one, until level 4 gets its art.
-  SHOWER,
+  {
+    length: 7,
+    chamber: 3.4,
+    walkWidth: 1.15,
+    outline: [[1.05, 0], [1.5, 1.25], [1, 2.7]],
+    steam: 1.2,
+    color: 0xe6f4ff,
+    build: buildScanner,
+  },
 ];
