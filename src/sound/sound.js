@@ -1,11 +1,12 @@
-// The voice of the ship and the footsteps come from audio files. The other sounds are made with code.
+// The voice of the ship, the footsteps and the crane come from audio files. The other sounds are made with code.
+import { createCargoSounds } from './cargoSounds.js';
 import { createFootsteps } from './footsteps.js';
 import { createGameSounds, createHum } from './gameSounds.js';
 import { createIntroSounds } from './introSounds.js';
 import { createEcho, createSpeaker } from './speaker.js';
 import { createTools } from './tools.js';
 
-const audioFiles = import.meta.glob(['./voice/*.mp3', './steps.wav'], { eager: true, query: '?url', import: 'default' });
+const audioFiles = import.meta.glob(['./voice/*.mp3', './cargo/*.mp3', './steps.wav'], { eager: true, query: '?url', import: 'default' });
 
 export function createSound() {
   let context = null;
@@ -59,8 +60,9 @@ export function createSound() {
       if (setReactor) return;
       introOutput.gain.setValueAtTime(1, context.currentTime);
       introOutput.gain.linearRampToValueAtTime(0, context.currentTime + 0.4);
-      const tools = createTools(context, createEcho(context, output));
-      gameSounds = createGameSounds(tools);
+      const echo = createEcho(context, output);
+      const tools = createTools(context, echo);
+      gameSounds = { ...createGameSounds(tools), ...createCargoSounds(context, echo, (name) => clips[name]) };
       // With the long echo of the other sounds, there is a hiss behind each step.
       gameSounds.step = createFootsteps(context, createEcho(context, output, { seconds: 0.4, highest: 1800 }), () => clips.steps);
       setReactor = createHum(context, output, tools);

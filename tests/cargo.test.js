@@ -196,18 +196,29 @@ describe('the bridge that falls', () => {
   });
 
   it('starts level with the floor, hangs, and then goes far away', () => {
-    expect(getBrokenPose(0, null)).toMatchObject({ x: 0, angle: 0 });
+    const start = getBrokenPose(0, null);
+    expect(start).toMatchObject({ x: 0, angle: 0, isGone: false });
+    expect(start.y).toBeCloseTo(0);
+    expect(start.z).toBeCloseTo(TRIPS[1].to.z);
     // The step down is small while the player is on it.
     for (let time = 0; time < 5; time += 0.05) {
       expect(getDrop({ x: -1.1, z: -10.7 }, getBrokenPose(time, null))).toBeLessThan(0.45);
     }
     expect(getBrokenPose(3, HANG_SECONDS).angle).toBeGreaterThan(0.4);
-    let last = 0;
-    for (let time = HANG_SECONDS; time < 16; time += 0.1) {
-      const { y } = getBrokenPose(3, time);
-      expect(y).toBeLessThan(last);
-      last = y;
+    expect(getBrokenPose(20, 15).y).toBeLessThan(-80);
+  });
+
+  it('falls faster and faster, without jumps in its movement', () => {
+    const FRAME = 0.01;
+    let last = getBrokenPose(3, 0);
+    for (let time = FRAME; time < 6; time += FRAME) {
+      const pose = getBrokenPose(3 + time, time);
+      for (const name of ['x', 'y', 'z']) expect(Math.abs(pose[name] - last[name])).toBeLessThan(0.13);
+      for (const name of ['angle', 'twist', 'turn']) expect(Math.abs(pose[name] - last[name])).toBeLessThan(0.03);
+      if (time > HANG_SECONDS + FRAME) expect(pose.y).toBeLessThan(last.y);
+      last = pose;
     }
-    expect(last).toBeLessThan(-80);
+    const getSpeed = (time) => getBrokenPose(9, time).y - getBrokenPose(9, time + 0.1).y;
+    expect(getSpeed(HANG_SECONDS + 1.2)).toBeGreaterThan(getSpeed(HANG_SECONDS + 0.6) * 1.5);
   });
 });

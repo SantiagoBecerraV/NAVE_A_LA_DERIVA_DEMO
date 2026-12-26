@@ -1,6 +1,7 @@
 // The hallways after each room. Each one has its own shape, light and way to clean the player.
 import * as THREE from 'three';
 import { COLORS } from './builder.js';
+import { createContainer } from './container.js';
 import { createImpact } from './impact.js';
 import { createNoRunningTexture } from './textures.js';
 import { getPlace } from './tunnel.js';
@@ -231,65 +232,74 @@ function buildTube({ builder, group, tunnel, hallway, startZ }) {
   };
 }
 
-// From level 4 to 5: the clean way to the bridge, all white. Arrows of light run to the exit, and a frame of light
-// goes over the player to clean the suit.
-function buildScanner({ builder, group, tunnel, hallway, startZ }) {
+// The outside of the ship, around one end of the glass tunnel. "corners" has its right half.
+function addFacade({ add, materials }, corners, outline, z, turn) {
+  const getPoints = (right) => [...right, ...right.toReversed().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y));
+  const shape = new THREE.Shape(getPoints(corners));
+  shape.holes.push(new THREE.Path(getPoints(outline)));
+  add(new THREE.ShapeGeometry(shape), materials.hull, [0, 0, z], [0, turn, 0]);
+}
+
+// From level 4 to 5: a glass tunnel outside the ship. Lights run to the bridge like on a runway, the steam comes from
+// the floor, and the container that fell is still out there.
+function buildGlass({ builder, group, tunnel, hallway, startZ }) {
   const { add, box, lamp, label, materials } = builder;
   const { length, chamber, outline } = hallway;
-  const [[floorX], [wallX, wallY], [topX, topY]] = outline;
-  tunnel.addShell({ floor: materials.path, wall: materials.enamel, ceiling: materials.dark });
-  for (let depth = 0.15; depth < length; depth += 1.115) tunnel.addRib(depth, 0.06, 0.1, materials.petrol);
+  const endZ = startZ - length;
+  tunnel.addShell({ floor: materials.glass, wall: materials.glass, ceiling: materials.dark });
+  tunnel.sweep([[-0.7, 0.012], [0.7, 0.012]], materials.path);
+  for (let depth = 0.1; depth < length; depth += 2.075) tunnel.addRib(depth, 0.09, 0.14, materials.enamel);
   const white = new THREE.MeshBasicMaterial({ color: 0xe6f4ff });
+  tunnel.sweep([[0.12, outline.at(-1)[1] - 0.01], [-0.12, outline.at(-1)[1] - 0.01]], white);
   for (const side of [-1, 1]) {
-    // A line of light in the corner of each wall, and a dark band below
-    const corner = [[side * (wallX - 0.035), wallY - 0.05], [side * (wallX - 0.035), wallY + 0.05]];
-    tunnel.sweep(side === 1 ? corner : corner.toReversed(), white);
-    tunnel.sweepPipe(side * (topX - 0.12), topY - 0.08, 0.03, materials.orange);
-    tunnel.sweepPipe(side * (floorX + 0.03), 0.05, 0.05, materials.dark);
-    const lean = Math.atan2(topX - wallX, topY - wallY);
-    const sign = label('Puente de mando', [2, 0.24], [side * 1.24, 1.85, startZ - 2.35], [0, 0, 0], { background: '#17393f', color: '#f3ead6' });
-    sign.rotation.set(-lean, -side * HALF_TURN, 0, 'YXZ');
+    for (const [x, y] of outline) tunnel.sweepPipe(side * x, y, 0.035, materials.steel);
+    tunnel.sweepPipe(side * 0.7, 0.01, 0.03, materials.orange);
+    tunnel.sweepPipe(side * 1.36, 1, 0.03, materials.orange); // handrail
+    tunnel.sweepPipe(side * 1.25, -0.5, 0.14, materials.petrol); // what holds the tunnel from below
   }
+  for (let depth = 0.6; depth < length; depth += 1.25) box([2.6, 0.1, 0.1], materials.petrol, [0, -0.5, startZ - depth], [0, depth % 2 > 1 ? 0.4 : -0.4, 0]);
 
-  // Each arrow has two bars.
-  const arrows = Array.from({ length: 6 }, (_, i) => {
-    const light = lamp(new THREE.BoxGeometry(0.5, 0.012, 0.09), COLORS.blue, [0.2, 0.01, startZ - 0.8 - i * 1.05], [0, -0.65, 0]);
-    lamp(new THREE.BoxGeometry(0.5, 0.012, 0.09), 0, [-0.2, 0.01, startZ - 0.8 - i * 1.05], [0, 0.65, 0]).material = light.material;
-    return light.material;
+  addFacade(builder, [[7.2, -5], [7.2, 3.2], [6, 6.9], [2.7, 8.3]], outline, startZ - 0.01, Math.PI);
+  // The bridge is round.
+  const circle = Array.from({ length: 25 }, (_, i) => {
+    const angle = ((i / 24) * 2 - 1) * HALF_TURN;
+    return [Math.cos(angle) * 6.5, 1.8 + Math.sin(angle) * 6.5];
+  });
+  addFacade(builder, circle, outline, endZ + 0.01, 0);
+  add(new THREE.TorusGeometry(6.5, 0.22, 12, 72), materials.orange, [0, 1.8, endZ + 0.05]);
+  add(new THREE.TorusGeometry(4.3, 0.1, 10, 72), materials.petrol, [0, 1.8, endZ + 0.05]);
+  for (const angle of [0.2, 0.5, 0.8, 2.34, 2.64, 2.94]) {
+    const place = [Math.cos(angle) * 5.3, 1.8 + Math.sin(angle) * 5.3, endZ + 0.03];
+    lamp(new THREE.BoxGeometry(0.42, 1, 0.04), 0xffd9a0, place, [0, 0, angle]); // windows
+  }
+  label('Puente de mando', [1.7, 0.2], [0, 2.68, endZ + 0.04], undefined, { background: '#17393f', color: '#f3ead6' });
+
+  const runway = Array.from({ length: 9 }, (_, i) => {
+    const place = [0.6, 0.02, startZ - 0.5 - i * 0.92];
+    const { material } = lamp(new THREE.BoxGeometry(0.07, 0.02, 0.26), COLORS.blue, place);
+    lamp(new THREE.BoxGeometry(0.07, 0.02, 0.26), 0, [-place[0], place[1], place[2]]).material = material;
+    return material;
   });
 
-  const scanner = new THREE.Group();
-  scanner.userData.moves = true;
-  group.add(scanner);
-  const inside = [[floorX - 0.03, 0.06], [wallX - 0.12, wallY], [topX - 0.08, topY - 0.12]];
-  const corners = [...inside, ...inside.toReversed().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector3(x, y, 0));
-  corners.slice(1).forEach((to, i) => {
-    const line = new THREE.LineCurve3(corners[i], to);
-    add(new THREE.TubeGeometry(line, 1, 0.055, 12), materials.orange, [0, 0, 0], undefined, scanner);
-    add(new THREE.TubeGeometry(line, 1, 0.022, 8), NOZZLE_LIGHT, [0, 0, 0.05], undefined, scanner);
-  });
-  for (const corner of corners) box([0.16, 0.16, 0.16], materials.dark, corner.toArray(), undefined, scanner);
-  const nozzles = [[0, topY - 0.14, 0, -2]];
-  addNozzle(builder, scanner, [0, topY - 0.1, 0]);
-  for (const side of [-1, 1]) {
-    for (const y of [0.75, 1.9]) {
-      const x = side * (y < wallY ? 1.12 : 1.1);
-      addNozzle(builder, scanner, [x, y, 0], -side * HALF_TURN);
-      nozzles.push([x - side * 0.2, y, -side * 0.9, -0.3]);
+  // Under the glass of the floor, looking up
+  const nozzles = [];
+  for (const depth of [length - chamber + 0.5, length - 1.7, length - 0.6]) {
+    for (const side of [-1, 1]) {
+      addNozzle(builder, group, [side * 0.9, -0.19, startZ - depth], Math.PI);
+      nozzles.push([side * 0.9, 0.05, startZ - depth, -side * 0.3, 2.3]);
     }
   }
-  const places = nozzles.map(([x, y, pushX, pushY]) => [x, y, 0, pushX, pushY]);
-  const moveScanner = createWasher(scanner, places, { startZ, length, chamber });
 
+  const lost = createContainer(builder, group, { x: -7.5, y: 0.5, z: startZ - 6 }, 0.6, 'D1', materials.enamel);
   let time = 0;
-  const on = new THREE.Color(COLORS.blue);
+  const on = new THREE.Color(0xcdeeff);
   const off = new THREE.Color(0x10262e);
   return {
-    nozzles: places,
-    update(seconds, { isSpraying }) {
+    nozzles,
+    update(seconds) {
       time += seconds;
-      arrows.forEach((material, i) => material.color.lerpColors(off, on, Math.max(0, Math.cos((time * 0.9 - i / 6) * Math.PI * 2)) ** 2));
-      if (isSpraying) moveScanner(seconds);
+      runway.forEach((material, i) => material.color.lerpColors(off, on, Math.max(0, Math.cos((time * 0.9 - i / 9) * Math.PI * 2)) ** 3));
+      lost.rotation.set(time * 0.11, 0.6 + time * 0.05, time * 0.17);
     },
   };
 }
@@ -338,12 +348,12 @@ export const HALLWAYS = [
     build: buildTube,
   },
   {
-    length: 7,
+    length: 8.5,
     chamber: 3.4,
     walkWidth: 1.15,
-    outline: [[1.05, 0], [1.5, 1.25], [1, 2.7]],
+    outline: [[1.15, 0], [1.72, 0.9], [1.6, 2.1], [0.75, 2.95]],
     steam: 1.2,
     color: 0xe6f4ff,
-    build: buildScanner,
+    build: buildGlass,
   },
 ];

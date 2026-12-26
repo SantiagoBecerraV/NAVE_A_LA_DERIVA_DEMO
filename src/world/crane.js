@@ -102,39 +102,90 @@ export function getCranePose(index, progress) {
   return { ...pose, container, step: number, sound: step.sound, seconds: step.seconds };
 }
 
-// The second bridge fails when the player is on it. First its left end goes down and it hangs from the right one.
-// It waits like that until the player is out, and then it falls.
+// The second bridge fails when the player is on it. First its left end goes down a little. When the player is out, that
+// end falls and the container hangs from two latches. Then one of them breaks, and later the other one.
 const BRIDGE = getBridge(TRIPS[1]);
 const STRAIN_X = -1.1;
-const STRAIN_ANGLE = 0.08; // radians
+const STRAIN_ANGLE = 0.08; // radians, like all these angles
 const HANG_ANGLE = 0.46;
+const SLIP = { angle: 0.12, twist: -0.3, seconds: 0.26 };
+const HIT_SECONDS = 0.62; // all of these start when the player is out
+const SLIP_SECONDS = 1.25;
 export const HANG_SECONDS = 2; // enough to turn around and see it
-const WEIGHT = 5; // the ship is broken, so things fall slowly: meters per second, each second
-const TOP_SPEED = 11;
+const CLASH_SECONDS = 0.42; // after it falls, one corner hits the platform. That makes it turn and pushes it away.
+const WEIGHT = 6.5; // meters per second, each second
+const SPEED_AFTER_CLASH = 2.2;
+const TOP_SPEED = 11; // outside the ship there is no weight, so the speed does not change
 const GONE_SECONDS = 16;
+const BOUNCE = 0.25;
+
+// What the player hears and feels in each moment of the fall
+export const FALL_EVENTS = [
+  { seconds: HIT_SECONDS, sound: 'bridgeHangs', shake: 0.5 },
+  { seconds: SLIP_SECONDS, sound: 'bridgeSlips', shake: 0.3 },
+  { seconds: HANG_SECONDS, sound: 'bridgeFalls', shake: 0.2 },
+  { seconds: HANG_SECONDS + CLASH_SECONDS, sound: 'bridgeClashes', shake: 0.4 },
+];
 
 export const isOnWeakPart = ({ x, z }) => x > STRAIN_X && x < BRIDGE.maxX && z > BRIDGE.minZ && z < BRIDGE.maxZ;
 export const isOutOfBridge = ({ x }) => x > BRIDGE.maxX + PLAYER_RADIUS;
 // Behind the player, because the left end is too low to go back.
 export const BACK_BARRIER = area(BRIDGE.minX - 0.3, BRIDGE.minX, BRIDGE.minZ, BRIDGE.maxZ);
 
-// Goes down fast, and bounces a little before it stops.
-const bounce = (seconds, speed) => (seconds <= 0 ? 0 : 1 - Math.exp(-speed * seconds) * Math.cos(speed * 2.2 * seconds));
+// Goes down fast, and shakes a little before it stops.
+const sink = (seconds, speed) => 1 - Math.exp(-speed * seconds) * Math.cos(speed * 2.2 * seconds);
 
-// The place of the container and its angle. "strain" and "fall" are the seconds since each part started, or null.
+// Something heavy that falls faster and faster until it hits, and then jumps once. From 0 to 1, the place of the hit.
+function drop(seconds, hitSeconds) {
+  if (seconds <= 0) return 0;
+  if (seconds < hitSeconds) return (seconds / hitSeconds) ** 2;
+  const jump = Math.min(1, (seconds - hitSeconds) / (2 * BOUNCE * hitSeconds));
+  return 1 - 4 * BOUNCE ** 2 * jump * (1 - jump);
+}
+
+// How many meters it goes down with its weight, from a first speed
+function getFall(seconds, speed) {
+  const fast = Math.min(seconds, (TOP_SPEED - speed) / WEIGHT);
+  return speed * fast + (WEIGHT / 2) * fast ** 2 + TOP_SPEED * (seconds - fast);
+}
+
+// The place of the container and its angles: "angle" lowers its left end, "twist" lowers one side and "turn" looks to
+// another place. "strain" and "fall" are the seconds since each part started, or null.
 export function getBrokenPose(strain, fall) {
-  const free = Math.max(0, (fall ?? 0) - HANG_SECONDS); // seconds without anything that holds it
-  const angle =
-    STRAIN_ANGLE * bounce(strain, 5) + (HANG_ANGLE - STRAIN_ANGLE) * bounce((fall ?? 0) - 0.15, 4) + free * 0.55;
-  const fast = TOP_SPEED / WEIGHT; // outside the ship there is no weight, so the speed does not change
-  const down = free < fast ? (WEIGHT / 2) * free ** 2 : (WEIGHT / 2) * fast ** 2 + TOP_SPEED * (free - fast);
-  const half = CONTAINER.length / 2;
+  const held = Math.min(fall ?? 0, HANG_SECONDS); // seconds on the latches, and then without them
+  const free = (fall ?? 0) - held;
+  const slip = drop(held - SLIP_SECONDS, SLIP.seconds);
+  let angle = STRAIN_ANGLE * sink(strain, 5) + (HANG_ANGLE - STRAIN_ANGLE) * drop(held - 0.12, HIT_SECONDS - 0.12) + SLIP.angle * slip;
+  let twist = SLIP.twist * slip;
+
+  // It turns around the corner of the last latch.
+  const [half, width] = [CONTAINER.length / 2, CONTAINER.width / 2];
+  const position = {
+    x: BRIDGE.maxX - Math.cos(angle) * half - Math.sin(angle) * Math.sin(twist) * width,
+    y: -Math.sin(angle) * half + Math.cos(angle) * Math.sin(twist) * width,
+    z: BRIDGE.maxZ - Math.cos(twist) * width,
+  };
+  if (free === 0) return { ...position, angle, twist, turn: 0, isGone: false };
+
+  // In the air it turns around its middle, which is under the middle of its top.
+  const move = (sign) => {
+    position.x -= sign * Math.sin(angle) * Math.cos(twist) * (CONTAINER.height / 2);
+    position.y += sign * Math.cos(angle) * Math.cos(twist) * (CONTAINER.height / 2);
+    position.z += sign * Math.sin(twist) * (CONTAINER.height / 2);
+  };
+  move(-1);
+  const before = Math.min(free, CLASH_SECONDS);
+  const after = free - before;
+  angle += 0.4 * before + 1.15 * after;
+  twist -= 0.3 * before + 0.8 * after;
+  move(1);
   return {
-    // It goes away from the player, who looks at it from the right platform.
-    x: BRIDGE.maxX - Math.cos(angle) * half - Math.min(free, fast) * 1.9,
-    y: -Math.sin(angle) * half - down,
-    z: TRIPS[1].to.z - Math.max(0, free - fast) * 6,
+    x: position.x - 2.2 * after,
+    y: position.y - getFall(before, 0) - getFall(after, SPEED_AFTER_CLASH),
+    z: position.z - (0.9 * after ** 2) / (1 + 0.15 * after), // little by little, the ship leaves it behind
     angle,
+    twist,
+    turn: 0.5 * after,
     isGone: free > GONE_SECONDS,
   };
 }

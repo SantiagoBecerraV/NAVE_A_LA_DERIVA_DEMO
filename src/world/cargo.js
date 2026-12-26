@@ -8,6 +8,7 @@ import {
   CARGO_LENGTH,
   CARGO_SIDE,
   CONTAINER,
+  FALL_EVENTS,
   getBridge,
   getBrokenPose,
   getCranePose,
@@ -238,7 +239,10 @@ export function createCargo(scene, colliders, materials, startZ, titles, play) {
         if (pose.step !== lastStep) {
           lastStep = pose.step;
           play(pose.sound, pose.seconds);
-          if (pose.sound === 'weld') for (const end of bridges[i]) end.startSparks();
+          if (pose.sound === 'weld') {
+            play('containerLands');
+            for (const end of bridges[i]) end.startSparks();
+          }
         }
         // The player can cross only when the claw is far and the container is in its place.
         if (progress < 1) return;
@@ -290,7 +294,6 @@ export function createCargo(scene, colliders, materials, startZ, titles, play) {
     } else if (weak.fall === null && isOutOfBridge(player)) {
       weak.fall = 0;
       colliders.push(barriers[1]);
-      play('bridgeHangs');
     }
     if (pose.isGone) return false;
 
@@ -302,15 +305,18 @@ export function createCargo(scene, colliders, materials, startZ, titles, play) {
     left.setGate(Math.max(0, 1 - weak.strain * 3));
     // Later, or it would hide the container.
     if (weak.fall > HANG_SECONDS + 4) right.setGate(Math.max(0, 1 - (weak.fall - HANG_SECONDS - 4) * 2));
-    if (weak.fall > HANG_SECONDS) right.setLatch(Math.max(0, 1 - (weak.fall - HANG_SECONDS) * 9));
-    if (before <= HANG_SECONDS && weak.fall > HANG_SECONDS) {
-      play('bridgeFalls');
-      right.startSparks();
+    const [, slip, lastLatch, clash] = FALL_EVENTS;
+    const open = (event) => THREE.MathUtils.clamp(1 - (weak.fall - event.seconds) * 9, 0, 1);
+    if (weak.fall > slip.seconds) right.setLatch(open(lastLatch), open(slip));
+    for (const event of FALL_EVENTS) {
+      if (before >= event.seconds || weak.fall < event.seconds) continue;
+      play(event.sound);
+      if (event === slip || event === clash) right.startSparks();
     }
 
     pose = getBrokenPose(weak.strain, weak.fall);
     containers[1].position.copy(pose);
-    containers[1].rotation.z = pose.angle;
+    containers[1].rotation.set(pose.twist, TRIPS[1].turn + pose.turn, pose.angle);
     containers[1].visible = !pose.isGone;
     // Far away it does not change the shadows.
     return pose.y > -12;
@@ -326,8 +332,8 @@ export function createCargo(scene, colliders, materials, startZ, titles, play) {
     getShock() {
       const getShake = (time, strength, length) => (time > 0 && time < length ? strength * (1 - time / length) ** 2 : 0);
       const { strain, fall } = weak;
-      const shake = getShake(strain, 0.55, 0.9) + getShake(fall - 0.3, 0.5, 0.8) + getShake(fall - HANG_SECONDS, 0.35, 1.2);
-      return { shake, dark: 0, drop };
+      const shakes = FALL_EVENTS.map((event) => getShake(fall - event.seconds, event.shake, 0.8));
+      return { shake: shakes.reduce((total, shake) => total + shake, getShake(strain, 0.55, 0.9)), dark: 0, drop };
     },
     animate(time) {
       turnBeacons(time);

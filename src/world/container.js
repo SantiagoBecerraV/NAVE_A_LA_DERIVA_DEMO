@@ -22,7 +22,7 @@ const createMovingGroup = (parent, x = 0, y = 0, z = 0) => {
 export function createContainer({ add, box, pipe, panel, label, materials }, group, { x, y, z }, turn, code, paint) {
   const { width, height, length } = CONTAINER;
   const container = createMovingGroup(group, x, y, z);
-  container.rotation.set(0, turn, 0, 'ZYX'); // in this order, z is always an angle of the room
+  container.rotation.set(0, turn, 0, 'ZXY'); // in this order, z and x are always angles of the room
   box([width - 0.06, height - 0.04, length - 0.06], paint, [0, -height / 2 - 0.02, 0], undefined, container);
   panel([width, length], materials.path, [0, 0, 0], [-HALF_TURN, 0, 0], container);
   label(code, [1.1, 0.55], [0, 0.012, 0], [-HALF_TURN, 0, 0], { background: '#f4c542' }, container);
@@ -153,9 +153,9 @@ export function createBridge({ box, panel, lamp, materials }, group, { to, turn 
     return {
       setGate: (value) => (gate.position.y = -1.1 * value),
       // 0 is open and 1 holds the container.
-      setLatch(value) {
-        for (const arm of arms) arm.rotation.x = end * 1.9 * (1 - value);
-        light.color.set(value === 1 ? COLORS.green : COLORS.red);
+      setLatch(value, second = value) {
+        [value, second].forEach((hold, i) => (arms[i].rotation.x = end * 1.9 * (1 - hold)));
+        light.color.set(value === 1 && second === 1 ? COLORS.green : COLORS.red);
       },
       startSparks: () => (time = 0),
       update(seconds) {

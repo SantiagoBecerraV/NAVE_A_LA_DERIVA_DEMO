@@ -128,7 +128,7 @@ function enterLevel() {
 
 // Draws every room once, from above, while the page loads. The graphics card receives them now,
 // so the game does not stop for a moment when the level changes.
-const overview = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 60);
+const overview = new THREE.OrthographicCamera(-52, 52, 52, -52, 0.1, 60);
 overview.position.set(0, 30, -43);
 overview.lookAt(0, 0, -43);
 for (const index of LEVELS.keys()) {
