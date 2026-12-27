@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addWear, createRandom } from './surfaces.js';
 import { FONT, makeTexture } from './textures.js';
 
-// The board of each computer of the bridge: a keyboard, warning lights, switches and knobs, all of them with their
+// The board of each computer of the bridge and of level 1: a keyboard, warning lights, switches and knobs, all of them with their
 // real size. The same list of places draws the letters on the metal and puts the solid parts over them.
 // Places are in meters from the middle of the board: x to the right, y up and z out of it.
 export const BOARD = { width: 1.46, height: 0.36 };
@@ -59,6 +59,31 @@ export const BOARDS = {
     switches: ['BOMBA A', 'BOMBA B', 'TANQUE', 'CHISPA', 'FRENO', 'LUCES'],
     knobs: ['MEZCLA', 'BRILLO'],
     guard: 'MOTOR',
+  },
+  // The three of level 1
+  lights: {
+    display: 'SALA  02 lx     PASILLO  00 lx     RED  24,3 V',
+    lights: ['SALA A', 'SALA B', 'PASILLO', 'CÁPSULA', 'PUERTA', 'SEÑAL', 'SUELO', 'TECHO', 'NOCHE', 'DÍA', 'RED A', 'RED B', 'SENSOR', 'AUTO', 'MANUAL', 'FUSIBLE', 'CORTE', 'MÁXIMO', 'PRUEBA', 'SILENCIO'],
+    lit: { 5: 'amber', 6: 'amber', 10: 'green', 12: 'white', 14: 'white', 15: 'red' },
+    switches: ['SALA A', 'SALA B', 'PASILLO', 'CÁPSULA', 'SEÑAL', 'NOCHE'],
+    knobs: ['BRILLO', 'COLOR'],
+    guard: 'CORTE',
+  },
+  pressure: {
+    display: 'SALA  96 kPa     TANQUE  148 bar     FUGA  0,2 %',
+    lights: ['SALA', 'PASILLO', 'REACTOR', 'TANQUE 1', 'TANQUE 2', 'TANQUE 3', 'TANQUE 4', 'BOMBA', 'FILTRO', 'VÁLVULA', 'OXÍGENO', 'CO₂', 'HUMEDAD', 'AUTO', 'MANUAL', 'FUGA', 'BAJA', 'ALTA', 'PRUEBA', 'SILENCIO'],
+    lit: { 3: 'green', 4: 'green', 6: 'amber', 7: 'white', 10: 'green', 13: 'white', 15: 'red' },
+    switches: ['BOMBA', 'FILTRO', 'VÁLV. 1', 'VÁLV. 2', 'SIRENA', 'LUZ'],
+    knobs: ['PRESIÓN', 'VOLUMEN'],
+    guard: 'VACIAR',
+  },
+  door: {
+    display: 'PUERTA 1  CERRADA     ACEITE  180 bar     PASO  0 %',
+    lights: ['PUERTA 1', 'PUERTA 2', 'CERROJO A', 'CERROJO B', 'SELLO', 'ACEITE', 'BOMBA', 'MOTOR A', 'MOTOR B', 'SENSOR', 'ENERGÍA', 'PRESIÓN', 'ESCLUSA', 'AUTO', 'MANUAL', 'BLOQUEO', 'CHOQUE', 'ABIERTA', 'PRUEBA', 'SILENCIO'],
+    lit: { 2: 'amber', 3: 'amber', 5: 'green', 9: 'white', 14: 'white', 15: 'red' },
+    switches: ['CERROJO A', 'CERROJO B', 'SELLO', 'BOMBA', 'SENSOR', 'LUZ'],
+    knobs: ['FUERZA', 'RAPIDEZ'],
+    guard: 'ABRIR',
   },
 };
 const LIGHT_COLORS = { green: '#46c76e', amber: '#f2a93b', red: '#e8452f', white: '#dfe9e6' };

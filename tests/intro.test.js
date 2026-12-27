@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DURATION, EVENTS, LINES, getMoment } from '../src/intro/timeline.js';
-import { START_POSITION } from '../src/world/room.js';
+import { START_POSITION, TERMINAL_POSITIONS } from '../src/world/room.js';
 
 describe('opening scene', () => {
   it('starts asleep inside the closed capsule', () => {
@@ -12,6 +12,12 @@ describe('opening scene', () => {
     const moment = getMoment(DURATION);
     expect(moment).toMatchObject({ eyes: 1, blur: 0, capsule: 1, lights: 0, alert: 0, door: 0, shake: 0, bands: 0, line: '' });
     expect(moment.camera).toEqual([START_POSITION.x, 1.65, START_POSITION.z, 0, 0]);
+  });
+
+  it('looks at the first terminal when the voice asks to repair them', () => {
+    const [x, , z, turn] = getMoment(19).camera;
+    const [target] = TERMINAL_POSITIONS;
+    expect(turn).toBeCloseTo(Math.atan2(x - target.x, z - target.z), 1);
   });
 
   it('never moves the camera in jumps', () => {

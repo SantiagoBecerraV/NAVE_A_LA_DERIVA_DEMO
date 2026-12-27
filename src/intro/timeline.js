@@ -23,8 +23,8 @@ const TRACKS = {
     [8, 0.06, 1.62, 4.65, 0.1, -0.2],
     [8.8, 0, EYES, 4.1, 0.35, -0.02],
     // To the left window, and then to the right one
-    [10, -1.3, EYES, 3.2, LEFT, 0.04],
-    [11.1, -1.4, EYES, 3.1, LEFT - 0.06, 0.02],
+    [10, -1.3, EYES, 2.7, LEFT, 0.04],
+    [11.1, -1.4, EYES, 2.6, LEFT - 0.06, 0.02],
     [12.3, 1, EYES, 3.2, RIGHT, 0],
     [IMPACT, 1.1, EYES, 3.15, RIGHT, 0.01],
     // The hit pushes the player back.
@@ -32,8 +32,8 @@ const TRACKS = {
     [14.4, 0.4, 1.2, 3.7, -0.7, -0.3],
     [15.4, 0, 1.55, 4.02, 0, -0.02],
     [17.2, 0, EYES, START_POSITION.z, 0, 0],
-    [18, 0, EYES, START_POSITION.z, 0.42, -0.04],
-    [19.4, 0, EYES, START_POSITION.z, 0.42, -0.04],
+    [18, 0, EYES, START_POSITION.z, 1.05, -0.04],
+    [19.4, 0, EYES, START_POSITION.z, 1.05, -0.04],
     [DURATION, START_POSITION.x, EYES, START_POSITION.z, 0, 0],
   ],
   // From 0 (closed) to 1 (open): two slow blinks before waking up

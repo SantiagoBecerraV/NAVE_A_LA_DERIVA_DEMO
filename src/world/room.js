@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addDoorWall } from './airlock.js';
 import { COLORS, createBuilder } from './builder.js';
-import { createConsole } from './console.js';
+import { joinMeshes } from './join.js';
 import {
   addBench,
   addCapsule,
@@ -9,9 +9,10 @@ import {
   addLockers,
   addOxygenTanks,
   addPowerCabinet,
-  addSupplies,
 } from './props.js';
+import { addFirstAid, addSupplyRack } from './supplies.js';
 import { createCrackTexture, createEmergencyTexture, createMapTexture } from './textures.js';
+import { addWorkstation } from './workstation.js';
 
 const WIDTH = 10;
 const DEPTH = 12;
@@ -20,11 +21,16 @@ const WALL = 0.3;
 const HALF_TURN = Math.PI / 2;
 
 export const START_POSITION = { x: 0, z: 4 };
-// In the order the player repairs them: lights, alarm and door.
+// In the order the player repairs them: lights, alarm and door. They are at both sides, so the middle is free.
 export const TERMINAL_POSITIONS = [
-  { x: -1.8, z: 1 },
-  { x: -2.5, z: -5.4 },
-  { x: 2.5, z: -5.4 },
+  { x: -4.65, z: 1.5, turn: HALF_TURN },
+  { x: 4.65, z: -1.5, turn: -HALF_TURN },
+  { x: -4.65, z: -4.4, turn: HALF_TURN },
+];
+const TERMINALS = [
+  { kind: 'lights', name: 'Control de luces' },
+  { kind: 'pressure', name: 'Alarma de presión' },
+  { kind: 'door', name: 'Control de puerta' },
 ];
 // Where the room ends and its airlock starts
 export const ROOM_END = -DEPTH / 2;
@@ -88,7 +94,7 @@ function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials })
     [WIDTH / 2 + 0.13, 1.6, 1.5],
     [0, -HALF_TURN, 0],
   );
-  crack.visible = false;
+  crack.material.visible = false; // the material, because the meshes are joined at the end
 
   // Ribs
   const rib = new THREE.Shape().moveTo(-5, 0).lineTo(5, 0).lineTo(5, HEIGHT).lineTo(-5, HEIGHT);
@@ -115,7 +121,7 @@ function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials })
 
   // Back wall
   const backWall = new THREE.Shape().moveTo(-5, 0).lineTo(5, 0).lineTo(5, HEIGHT).lineTo(-5, HEIGHT);
-  plate(backWall, WALL, materials.hull, [0, 0, DEPTH / 2]);
+  plate(backWall, WALL, materials.hull, [0, 0, DEPTH / 2 + WALL], [0, Math.PI, 0]);
   block(0, DEPTH / 2 + WALL / 2, WIDTH, WALL);
   for (const [x, map] of [[2.4, createMapTexture()], [-2.4, createEmergencyTexture()]]) {
     box([2.12, 1.62, 0.06], materials.dark, [x, 1.6, 5.96]);
@@ -124,18 +130,28 @@ function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials })
   return crack;
 }
 
-function createAlarm({ add, pipe, lamp, glow, label, materials }, scene, { x }) {
-  const z = -5.74;
-  pipe(0.2, 0.1, materials.dark, [x, 2.4, z], [HALF_TURN, 0, 0]);
-  const bulb = lamp(new THREE.SphereGeometry(0.15, 24, 16), COLORS.red, [x, 2.4, z + 0.07]);
-  for (const angle of [0, HALF_TURN]) {
-    add(new THREE.TorusGeometry(0.19, 0.012, 8, 24), materials.steel, [x, 2.4, z + 0.05], [0, HALF_TURN, angle]);
+// The red lamp of the alarm. It hangs from the sloped panel over its computer.
+function createAlarm({ add, box, pipe, lamp, glow, materials }, group, { x, z }) {
+  const side = Math.sign(x);
+  const place = [side * 4.42, 2.89, z];
+  const base = new THREE.Group(); // its y goes out of the panel
+  base.position.set(...place);
+  base.rotation.z = side * 2.44;
+  group.add(base);
+  box([0.36, 0.03, 0.36], materials.dark, [0, 0.015, 0], undefined, base);
+  pipe(0.13, 0.06, materials.steel, [0, 0.06, 0], undefined, base);
+  const profile = [[0.105, 0], [0.105, 0.12], [0.09, 0.165], [0.05, 0.19], [0, 0.195]].map((point) => new THREE.Vector2(...point));
+  const bulb = lamp(new THREE.LatheGeometry(profile, 32), COLORS.red, [0, 0.09, 0], undefined, base);
+  // The cage that protects it
+  for (const y of [0.13, 0.2]) add(new THREE.TorusGeometry(0.125, 0.006, 8, 32).rotateX(HALF_TURN), materials.steel, [0, y, 0], undefined, base);
+  for (const turn of [0, HALF_TURN]) {
+    add(new THREE.TorusGeometry(0.125, 0.006, 8, 24, Math.PI), materials.steel, [0, 0.2, 0], [0, turn, 0], base);
+    for (const end of [-1, 1]) pipe(0.006, 0.14, materials.steel, [Math.cos(turn) * end * 0.125, 0.13, Math.sin(turn) * end * 0.125], undefined, base);
   }
-  label('Alarma de presión', [1.4, 0.22], [x, 2.06, -5.97], undefined, { background: '#f4c542' });
-  const halo = glow(COLORS.red, 1.8, [x, 2.4, z + 0.15]);
+  const halo = glow(COLORS.red, 1.8, [side * 4.28, 2.74, z]);
   const light = new THREE.PointLight(COLORS.red, 9);
-  light.position.set(x, 2.3, -5);
-  scene.add(light);
+  light.position.set(side * 3.7, 2.3, z);
+  group.add(light);
   let isOn = true;
   let isCalm = false;
 
@@ -155,6 +171,32 @@ function createAlarm({ add, pipe, lamp, glow, label, materials }, scene, { x }) 
       halo.material.opacity = strength;
     },
   };
+}
+
+// The oil goes from the computer of the door to the two motors that move it.
+function addDoorPipes({ add, box, pipe, label, materials }, { x, z }) {
+  const [wallX, wallZ] = [x - 0.17, ROOM_END + 0.09];
+  [[2.52, materials.rail], [2.62, materials.steel]].forEach(([y, material], i) => {
+    const points = [[wallX, 1.45, z - 0.84], [wallX, y, z - 0.84], [wallX + 0.02, y, wallZ + 0.02], [-1.5, y, wallZ]].map((point) => new THREE.Vector3(...point));
+    const path = new THREE.CurvePath();
+    // Straight tubes with round corners
+    let from = points[0];
+    for (let corner = 1; corner < points.length - 1; corner++) {
+      const before = points[corner].clone().lerp(points[corner - 1], 0.09 / points[corner].distanceTo(points[corner - 1]));
+      const after = points[corner].clone().lerp(points[corner + 1], 0.09 / points[corner].distanceTo(points[corner + 1]));
+      path.add(new THREE.LineCurve3(from, before));
+      path.add(new THREE.QuadraticBezierCurve3(before, points[corner], after));
+      from = after;
+    }
+    path.add(new THREE.LineCurve3(from, points.at(-1)));
+    add(new THREE.TubeGeometry(path, 90, 0.024, 12), material, [i * 0.001, 0, 0]);
+  });
+  for (const clampX of [-4.3, -3.3, -2.3]) box([0.05, 0.2, 0.09], materials.dark, [clampX, 2.57, ROOM_END + 0.05]);
+  for (const side of [-1, 1]) {
+    box([0.3, 0.3, 0.2], materials.petrol, [side * 1.46, 2.56, ROOM_END + 0.1]);
+    pipe(0.06, 0.32, materials.steel, [side * 1.46, 2.56, ROOM_END + 0.2], [0, 0, HALF_TURN]);
+    label('MOTOR', [0.14, 0.034], [side * 1.46, 2.46, ROOM_END + 0.2015], undefined, { background: '#f4c542' });
+  }
 }
 
 function createLights({ box, lamp, materials }, group, scene) {
@@ -213,22 +255,23 @@ export function createRoom(scene, colliders, materials, titles, space, play) {
   const alarm = createAlarm(builder, group, TERMINAL_POSITIONS[1]);
   const lights = createLights(builder, group, scene);
 
-  const consoles = TERMINAL_POSITIONS.map((position, index) => {
-    const terminal = createConsole(builder, position, titles[index]);
+  const consoles = TERMINALS.map(({ kind, name }, index) => {
+    const terminal = addWorkstation(builder, group, TERMINAL_POSITIONS[index], { kind, name, title: titles[index] });
     terminal.setState('off');
-    group.add(terminal.group);
     return terminal;
   });
-  builder.label('Control de puerta', [1.4, 0.22], [TERMINAL_POSITIONS[2].x, 2.06, -5.97], undefined, { background: '#f4c542' });
+  addDoorPipes(builder, TERMINAL_POSITIONS[2]);
 
   const setCapsule = addCapsule(group, builder, 0, 5.4);
-  addLockers(builder, 4.45, 4.35);
-  addOxygenTanks(builder, -4.45, 4.3);
-  addSupplies(group, builder, 4.1, -4.1);
-  addPowerCabinet(builder, -4.62, -4.3);
-  addBench(builder, -4.5, 1.5);
-  addBench(builder, 4.5, -1.5);
-  addExtinguisher(builder, 1.75, 1.3, -5.85);
+  addPowerCabinet(builder, group, { x: -4.8, z: 4.35, turn: HALF_TURN });
+  addBench(builder, group, { x: -4.7, z: -1.5, turn: HALF_TURN });
+  addFirstAid(builder, group, { x: -2.35, y: 1.42, z: ROOM_END });
+  addExtinguisher(builder, group, { x: 1.62, y: 1.25, z: ROOM_END });
+  addOxygenTanks(builder, group, { x: 2.75, z: ROOM_END + 0.27 });
+  addSupplyRack(builder, group, { x: 4.7, z: -4.35, turn: -HALF_TURN });
+  addBench(builder, group, { x: 4.7, z: 1.5, turn: -HALF_TURN });
+  addLockers(builder, group, { x: 4.72, z: 4.35, turn: -HALF_TURN });
+  joinMeshes(group, true);
 
   return {
     group,
@@ -251,7 +294,7 @@ export function createRoom(scene, colliders, materials, titles, space, play) {
     setCapsule,
     setRock: space.setRock,
     breakWindow() {
-      crack.visible = true;
+      crack.material.visible = true;
     },
     setTerminal: (index, state) => consoles[index].setState(state),
     // Movement that is only decoration. Time in seconds.

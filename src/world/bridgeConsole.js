@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CORNERS, DESK_WIDTH, DESKS } from './bridgePlan.js';
 import { COLORS } from './builder.js';
 import { addControlBoard, BOARD } from './controlBoard.js';
+import { addCable, addHandle } from './parts.js';
 import { createBallTexture, createBatteryTexture, createGaugeTexture, createPushTexture } from './surfaces.js';
 import { createBridgeScreenTexture } from './textures.js';
 
@@ -21,15 +22,6 @@ const createPart = (parent, position = [0, 0, 0], rotation = [0, 0, 0]) => {
   parent.add(part);
   return part;
 };
-
-const addCable = ({ add }, material, points, radius, parent) =>
-  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point))), 20, radius, 8), material, [0, 0, 0], undefined, parent);
-
-// A handle to pull something out: a bar between two feet
-function addHandle({ pipe }, material, [x, y, z], length, parent, out = 0.035) {
-  pipe(0.008, length, material, [x, y, z + out], [0, 0, HALF_TURN], parent);
-  for (const side of [-1, 1]) pipe(0.007, out, material, [x + side * (length / 2 - 0.008), y, z + out / 2], [HALF_TURN, 0, 0], parent);
-}
 
 // Two batteries at each side, with a line of lights that says how full they are
 function addBatteries(builder, desk) {

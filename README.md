@@ -21,7 +21,7 @@ Repara las tres averías de cada sala, en orden, y cruza la salida antes de qued
 2. **Reactor:** arreglos y ciclos (`for`, `while`).
 3. **Taller del robot:** funciones (parámetros y `return`).
 4. **Bodega de carga:** objetos y sus propiedades. El fondo está abierto al espacio y se cruza sobre contenedores.
-5. **Puente de mando:** todo lo anterior mezclado. Es el último nivel: no tiene salida, al arrancar los motores la nave llega a la estación espacial.
+5. **Puente de mando:** todo lo anterior mezclado. Te sientas en la silla del piloto y ella te lleva de una pantalla a otra. Es el último nivel: no tiene salida, al arrancar los motores la nave llega a la estación espacial.
 
 En la estación hay un tablero con el tiempo de toda la partida (cuenta los intentos fallidos, pero no las pausas) y dos botones: **Jugar de nuevo** y **Terminar juego**, que muestra el viaje de regreso a la Tierra.
 
@@ -32,7 +32,7 @@ Para empezar directamente en otro nivel, cambia el número al final de `http://l
 - **WASD:** caminar
 - **Mouse:** mirar
 - **Shift:** correr mientras lo mantienes, hasta que se acaba la energía. En el pasillo entre los niveles 2 y 3 no se puede correr
-- **E:** usar una terminal o un botón cercano
+- **E:** usar una terminal o un botón cercano, o sentarse en la silla del piloto
 - **Esc:** pausar y ajustar la sensibilidad del mouse y el volumen
 - **Espacio:** saltar las escenas
 
