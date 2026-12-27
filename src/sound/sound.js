@@ -13,7 +13,7 @@ export function createSound() {
   let output = null;
   let introOutput = null; // the opening scene has its own volume, to turn it off at its end
   let speaker = null;
-  let calmSpeaker = null; // for the end of the story
+  let calmSpeaker = null; // for the story before and after the game
   let introSounds = {};
   let gameSounds = {};
   let setReactor = null;
@@ -43,6 +43,7 @@ export function createSound() {
     output = createOutput(volume, context.destination);
     introOutput = createOutput(1, output);
     speaker = createSpeaker(context, introOutput);
+    calmSpeaker = createSpeaker(context, output, CALM);
     introSounds = createIntroSounds(context, createTools(context, introOutput), speaker);
     for (const download of downloads) {
       download
@@ -67,7 +68,6 @@ export function createSound() {
       // With the long echo of the other sounds, there is a hiss behind each step.
       gameSounds.step = createFootsteps(context, createEcho(context, output, { seconds: 0.4, highest: 1800 }), () => clips.steps);
       setReactor = createHum(context, output, tools);
-      calmSpeaker = createSpeaker(context, output, CALM);
     },
     playIntro(name) {
       // The hit cuts the last word.

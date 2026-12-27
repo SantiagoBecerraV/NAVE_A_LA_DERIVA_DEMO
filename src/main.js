@@ -13,13 +13,16 @@ import {
 } from './game/game.js';
 import { LEVELS } from './game/levels.js';
 import { addPlayTime, getScore, loadPlayTime, savePlayTime } from './game/playTime.js';
+import { createEarthPictures } from './finale/earth.js';
 import { fillEndCard } from './finale/endCard.js';
 import { createFinale } from './finale/finale.js';
 import { createIntro } from './intro/intro.js';
 import { createSound } from './sound/sound.js';
+import { createStart } from './start/start.js';
 import { createTerminal } from './terminal/terminal.js';
 import { HALL_BUTTONS } from './world/hall.js';
 import { createPlayer } from './world/player.js';
+import { compileVisible, getTextures, nextFrame, waitForMaterials } from './world/prepare.js';
 import { START_POSITION } from './world/room.js';
 import { createShip, HALL } from './world/ship.js';
 
@@ -29,13 +32,16 @@ const EXPOSURE = 1.15;
 
 const canvas = document.querySelector('#scene');
 const menu = document.querySelector('#menu');
-const startButton = document.querySelector('#start');
+const setup = document.querySelector('#setup');
+const newGameButton = document.querySelector('#new-game');
+const continueButton = document.querySelector('#continue');
+const beginButton = document.querySelector('#begin');
 const sensitivity = document.querySelector('#sensitivity');
 const sensitivityValue = document.querySelector('#sensitivity-value');
 const volume = document.querySelector('#volume');
 const volumeValue = document.querySelector('#volume-value');
 const difficulty = document.querySelector('#difficulty');
-const message = document.querySelector('#message');
+const messages = document.querySelectorAll('.message');
 const hud = document.querySelector('#hud');
 const crosshair = document.querySelector('#crosshair');
 const prompt = document.querySelector('#prompt');
@@ -48,13 +54,17 @@ const ending = document.querySelector('#ending');
 const levelSign = document.querySelector('#level-sign');
 const theEnd = document.querySelector('#the-end');
 
+// In every menu, because only one of them is visible.
+function showMessage(text) {
+  for (const message of messages) message.textContent = text;
+}
+
 function createRenderer() {
   try {
     return new THREE.WebGLRenderer({ canvas, antialias: true });
   } catch (error) {
-    startButton.disabled = true;
-    message.textContent =
-      'Tu navegador no pudo iniciar el 3D. Activa la aceleración por hardware o prueba con otro navegador.';
+    newGameButton.textContent = 'Nuevo juego';
+    showMessage('Tu navegador no pudo iniciar el 3D. Activa la aceleración por hardware o prueba con otro navegador.');
     throw error;
   }
 }
@@ -64,28 +74,73 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 600);
 
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = EXPOSURE;
 renderer.shadowMap.enabled = true;
 // Almost nothing that makes a shadow moves, so they are drawn only when it does.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
-// Something for the metal to reflect
-const environment = new THREE.PMREMGenerator(renderer);
-scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.1;
-environment.dispose();
 
 // The address remembers the level: "?nivel=2" starts in the second one. So a restart repeats only that level.
 const askedLevel = Number(new URLSearchParams(location.search).get('nivel')) - 1;
 let level = LEVELS[askedLevel] ? askedLevel : 0; // the first one is 0
 let room = level; // where the player is: the same number, or the room of the station after the last level
 const playTime = loadPlayTime(sessionStorage, level);
+// What the page has to do after "reload": "repeat" this level, or start a "new" game. Without it, it shows the cover.
+const reason = sessionStorage.getItem('start');
+sessionStorage.removeItem('start');
+let nextReason = 'repeat'; // for the button to restart
+
+function reload(value) {
+  sessionStorage.setItem('start', value);
+  location.reload();
+}
 
 const sound = createSound();
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const earthPictures = createEarthPictures();
+const start = createStart({ sound, earthPictures, isStill: () => reducedMotion.matches });
+
+function resize() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  start.resize(camera.aspect);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const savedDifficulty = localStorage.getItem('difficulty');
+if (DIFFICULTIES[savedDifficulty]) difficulty.querySelector(`[value=${savedDifficulty}]`).checked = true;
+
+// The screen to choose the difficulty. The story is only for a new game.
+function showSetup(isNew) {
+  start.setStory(isNew);
+  const levelName = document.querySelector('#setup-level');
+  levelName.hidden = isNew;
+  levelName.textContent = `Nivel ${level + 1}: ${LEVELS[level].name}`;
+  start.show('setup');
+  difficulty.querySelector(':checked').focus();
+}
+if (reason) showSetup(reason === 'new');
+
+// The first screens are ready before the ship, so nobody looks at an empty page.
+start.compile(renderer);
+await waitForMaterials(renderer);
+start.paint(renderer);
+start.draw(renderer, performance.now() / 1000, 0);
+await nextFrame();
+await nextFrame();
+
+// Something for the metal to reflect
+const environment = new THREE.PMREMGenerator(renderer);
+scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.1;
+environment.dispose();
+
 const ship = createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)), sound.play);
 // Every level but the first one starts in the airlock before it.
-const start = level === 0 ? START_POSITION : { x: 0, z: ship.airlocks[level - 1].middleZ };
-const player = createPlayer(camera, canvas, start, ship.colliders, sound.play);
+const place = level === 0 ? START_POSITION : { x: 0, z: ship.airlocks[level - 1].middleZ };
+const player = createPlayer(camera, canvas, place, ship.colliders, sound.play);
 
 const intro = createIntro({
   camera,
@@ -95,10 +150,9 @@ const intro = createIntro({
   sound,
   isDone: level > 0,
 });
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const finale = createFinale({ scene, camera, ship, sound });
+const finale = createFinale({ scene, camera, ship, sound, earthPictures });
 // True when a scene moves the camera, so the player cannot.
-const isWatching = () => !intro.isDone() || finale.isPlaying();
+const isWatching = () => !start.isDone() || !intro.isDone() || finale.isPlaying();
 
 const game = createGame();
 let terminalIsOpen = false;
@@ -141,20 +195,35 @@ function enterLevel() {
   startNextRepair();
 }
 
-// Draws every room once, from above, while the page loads. The graphics card receives them now,
-// so the game does not stop for a moment when the level changes.
 const overview = new THREE.OrthographicCamera(-80, 80, 80, -80, 0.1, 60);
 overview.position.set(0, 30, -66);
 overview.lookAt(0, 0, -66);
-finale.showAll();
-for (const index of ship.rooms.keys()) {
-  ship.showRoom(index);
-  finale.group.visible = index === HALL;
-  renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, overview);
+
+// Prepares every room and draws it once, from above. The graphics card receives them now, so the game does not stop
+// for a moment when the level changes. The space moves between two parts.
+async function prepare() {
+  const forEachRoom = async (action) => {
+    for (const index of ship.rooms.keys()) {
+      ship.showRoom(index);
+      finale.group.visible = index === HALL;
+      renderer.shadowMap.needsUpdate = true;
+      action(renderer, scene, overview);
+      await nextFrame();
+    }
+  };
+  finale.showAll();
+  await forEachRoom(compileVisible);
+  await waitForMaterials(renderer);
+  for (const [i, texture] of getTextures(scene).entries()) {
+    renderer.initTexture(texture);
+    if (i % 2) await nextFrame();
+  }
+  await forEachRoom(() => renderer.render(scene, overview));
+  finale.group.visible = false;
+  enterLevel();
+  beginButton.disabled = false;
+  beginButton.textContent = 'Comenzar';
 }
-finale.group.visible = false;
-enterLevel();
 
 function showSign(title, text) {
   levelSign.querySelector('p').textContent = title;
@@ -211,6 +280,7 @@ function goToStation() {
   // Now the restart goes back to the first level.
   history.replaceState(null, '', '?nivel=1');
   document.querySelector('#restart').textContent = 'Jugar desde el principio';
+  nextReason = 'new';
   const { rows, total } = getScore(playTime, LEVELS.map(({ name }) => name));
   ship.rooms[HALL].setScore(rows, total);
   fillEndCard(rows, total);
@@ -226,7 +296,7 @@ function goToStation() {
 
 function playAgain() {
   playTime.length = 0;
-  location.reload(); // the address already has the first level
+  reload('new'); // the address already has the first level
 }
 
 function useHall() {
@@ -267,19 +337,33 @@ const terminal = createTerminal({
   },
 });
 
-function resize() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-}
-window.addEventListener('resize', resize);
-resize();
-
-startButton.addEventListener('click', () => {
-  message.textContent = '';
-  player.lockMouse();
+newGameButton.addEventListener('click', () => {
+  playTime.length = 0;
+  sound.start();
+  if (level === 0) {
+    showSetup(true);
+    return;
+  }
+  history.replaceState(null, '', '?nivel=1');
+  reload('new');
 });
+continueButton.hidden = level === 0;
+continueButton.textContent = `Continuar en el nivel ${level + 1}`;
+continueButton.addEventListener('click', () => showSetup(false));
+document.querySelector('#back').addEventListener('click', () => {
+  start.show('cover');
+  newGameButton.focus();
+});
+
+function continueGame() {
+  showMessage('');
+  player.lockMouse();
+}
+setup.addEventListener('submit', (event) => {
+  event.preventDefault();
+  continueGame();
+});
+document.querySelector('#resume').addEventListener('click', continueGame);
 
 // Saved in the browser, so it survives a restart.
 sensitivity.value = localStorage.getItem('sensitivity') ?? 1;
@@ -303,23 +387,27 @@ volume.addEventListener('input', applyVolume);
 applyVolume();
 
 function applyDifficulty() {
-  game.difficulty = DIFFICULTIES[difficulty.querySelector(':checked').value];
+  const { value } = difficulty.querySelector(':checked');
+  localStorage.setItem('difficulty', value);
+  game.difficulty = DIFFICULTIES[value];
 }
 difficulty.addEventListener('change', applyDifficulty);
 applyDifficulty();
 
 player.controls.addEventListener('lock', () => {
-  // From now on it is the pause menu, so the difficulty cannot change during the game.
-  menu.dataset.mode = 'pause';
-  document.querySelector('#menu-title').textContent = 'Pausa';
-  startButton.textContent = 'Continuar';
-  message.textContent = '';
+  showMessage('');
   menu.hidden = true;
   sound.start();
+  start.play();
+  if (start.isDone()) wakeUp();
+});
+
+// After the story. The game calls it also after a pause.
+function wakeUp() {
   intro.play();
   if (reducedMotion.matches && !intro.isDone()) intro.skip();
   showGameDisplays();
-});
+}
 
 // The opening scene covers the screen, so these appear when the player can move.
 function showGameDisplays() {
@@ -340,6 +428,11 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (finale.isPlaying()) {
     finale.skip();
+    return;
+  }
+  if (!start.isDone()) {
+    start.skip();
+    wakeUp();
     return;
   }
   intro.skip();
@@ -390,9 +483,9 @@ document.addEventListener('keyup', (event) => {
 
 // Browsers block a new capture for about a second after Esc.
 document.addEventListener('pointerlockerror', () => {
-  menu.hidden = false;
+  menu.hidden = !start.hasBegun();
   sound.pause();
-  message.textContent = 'El navegador no pudo capturar el mouse. Espera un segundo y vuelve a intentarlo. Si sigue igual, abre el juego en Chrome o Edge.';
+  showMessage('El navegador no pudo capturar el mouse. Espera un segundo y vuelve a intentarlo. Si sigue igual, abre el juego en Chrome o Edge.');
 });
 
 let shownOxygen = '';
@@ -437,8 +530,8 @@ function endGame() {
 }
 
 // Reloading the page puts the level, its code and the oxygen back to the start.
-ending.addEventListener('close', () => location.reload());
-document.querySelector('#restart').addEventListener('click', () => location.reload());
+ending.addEventListener('close', () => reload('repeat'));
+document.querySelector('#restart').addEventListener('click', () => reload(nextReason));
 
 function update(elapsed) {
   // The limit avoids a big jump through a wall after a slow frame.
@@ -447,6 +540,11 @@ function update(elapsed) {
   // The window can lose the focus without telling the page.
   if (isPlaying && !document.hasFocus()) player.controls.unlock();
 
+  if (isPlaying && !start.isDone()) {
+    start.update(elapsed);
+    if (start.isDone()) wakeUp();
+    return;
+  }
   // No oxygen is lost until the player can move.
   if (isPlaying && !intro.isDone()) {
     intro.update(elapsed);
@@ -511,9 +609,16 @@ renderer.setAnimationLoop((time) => {
   const elapsed = Math.min(Math.max(time - lastTime, 0) / 1000, 1);
   lastTime = time;
   if (!ending.open) update(elapsed);
+  if (!start.isDone()) {
+    start.draw(renderer, time / 1000, elapsed);
+    return;
+  }
   if (!reducedMotion.matches) {
     ship.animate(time / 1000, room, camera.position);
     finale.animate(time / 1000);
   }
   draw(time / 1000);
 });
+newGameButton.disabled = false;
+newGameButton.textContent = 'Nuevo juego';
+prepare();

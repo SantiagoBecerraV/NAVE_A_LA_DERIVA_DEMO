@@ -38,7 +38,7 @@ function createLines() {
   };
 }
 
-export function createOutside(scene, materials) {
+export function createOutside(scene, materials, earthPictures) {
   const group = new THREE.Group();
   scene.add(group);
   const builder = createBuilder(group, [], materials);
@@ -49,7 +49,7 @@ export function createOutside(scene, materials) {
   group.add(station.group, ship.group, shuttle.group);
   joinMeshes(group);
   const lines = createLines();
-  const earth = createEarth(EARTH.radius);
+  const earth = createEarth(EARTH.radius, earthPictures);
   group.add(lines.mesh, earth.group);
   let lastTime = 0;
 

@@ -84,21 +84,33 @@ export function createSunMaterial({ color = 0xffffff, map, glow, repeat = [1, 1]
   });
 }
 
-// Random soft spots, from 0 to 1. "getClouds" adds spots of many sizes.
+// Random soft spots, from 0 to 1. "getClouds" adds spots of many sizes. The random numbers are in a small cube of
+// 64 x 64 x 64: a shader that calculates them takes the graphics card many seconds to prepare, the first time that
+// somebody opens the game. Every material with NOISE needs "noise" in its uniforms.
+const CUBE = 64;
+
+function createNoiseTexture() {
+  // Always the same numbers, so the clouds and the storms are always in the same place.
+  let number = 7;
+  const values = Uint8Array.from({ length: CUBE ** 3 }, () => {
+    number = (number * 16807) % 2147483647;
+    return number / 8388608;
+  });
+  const texture = new THREE.Data3DTexture(values, CUBE, CUBE, CUBE);
+  texture.format = THREE.RedFormat;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = texture.wrapT = texture.wrapR = THREE.RepeatWrapping;
+  texture.unpackAlignment = 1;
+  texture.needsUpdate = true;
+  return texture;
+}
+export const noise = { value: createNoiseTexture() };
+
 export const NOISE = `
-  float getRandom(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1) * 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
+  uniform highp sampler3D noise;
   float getNoise(vec3 p) {
-    vec3 cell = floor(p);
     vec3 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    vec2 o = vec2(0.0, 1.0);
-    return mix(
-      mix(mix(getRandom(cell), getRandom(cell + o.yxx), f.x), mix(getRandom(cell + o.xyx), getRandom(cell + o.yyx), f.x), f.y),
-      mix(mix(getRandom(cell + o.xxy), getRandom(cell + o.yxy), f.x), mix(getRandom(cell + o.xyy), getRandom(cell + o.yyy), f.x), f.y),
-      f.z);
+    return texture(noise, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / ${CUBE}.0).r;
   }
   float getClouds(vec3 p) {
     float value = 0.0;
@@ -116,6 +128,7 @@ export const NOISE = `
 export function createWorldMaterial([valley, land, mountain], spots) {
   return new THREE.ShaderMaterial({
     uniforms: {
+      noise,
       valley: { value: new THREE.Color(valley) },
       land: { value: new THREE.Color(land) },
       mountain: { value: new THREE.Color(mountain) },

@@ -12,6 +12,11 @@
   --blue: #7cc6e8;
   --green: #6fcf7a;
   --ink: #14201f;
+  /* Outside the ship, the interface has the colors of the space. */
+  --ice: #bfeaff;
+  --night: #070a20;
+  --star: #e9eeff;
+  --dusk: #aab6e6;
   --stripes: repeating-linear-gradient(-45deg, var(--orange) 0 12px, #1b2325 12px 24px);
 }
 
@@ -42,6 +47,7 @@ dd {
 
 #scene {
   display: block;
+  background: var(--night);
 }
 
 /* Shared parts */
@@ -280,6 +286,367 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   }
 }
 
+/* The first screens and the story, over the space */
+
+.space-card {
+  border: 1px solid rgb(150 175 255 / 28%);
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(130% 70% at 100% 0%, rgb(126 74 214 / 38%), transparent 70%),
+    radial-gradient(120% 60% at 0% 100%, rgb(24 104 190 / 34%), transparent 70%),
+    rgb(7 10 32 / 72%);
+  box-shadow: 0 0 5rem rgb(74 96 230 / 30%), inset 0 1px 0 rgb(220 232 255 / 25%);
+  color: var(--star);
+  backdrop-filter: blur(14px);
+}
+
+#cover button,
+#setup button,
+#the-end button {
+  border-bottom-color: #4b83c9;
+  background: var(--ice);
+  color: var(--night);
+}
+
+:is(#cover, #setup, #the-end) button:hover:enabled {
+  background: #e2f6ff;
+}
+
+:is(#cover, #setup) button.quiet {
+  border: 1px solid rgb(150 175 255 / 45%);
+  background: rgb(7 10 32 / 55%);
+  color: var(--star);
+}
+
+:is(#cover, #setup) button.quiet:hover {
+  background: rgb(70 90 170 / 60%);
+}
+
+:is(#cover, #setup, #the-end) :focus-visible {
+  outline-color: #fff;
+}
+
+#cover {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 4vh 7vw;
+  color: var(--star);
+}
+
+#cover h1 {
+  max-width: 5em;
+  font-size: clamp(4rem, min(12vw, 24vh), 12rem);
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
+  line-height: 0.84;
+  text-shadow: 0 0 0.35em rgb(20 10 60 / 80%);
+  transform-origin: 0 100%;
+}
+
+#cover p {
+  max-width: 24rem;
+  font-size: 1.35rem;
+  line-height: 1.35;
+  text-shadow: 0 0 1rem var(--night);
+}
+
+#cover div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+#cover button {
+  padding: 1rem 2.4rem;
+  font-size: 1.35rem;
+}
+
+/* The name floats like the ship. */
+@media (prefers-reduced-motion: no-preference) {
+  #cover h1 {
+    animation: float 9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes float {
+  from {
+    transform: translateY(0.05em) rotate(-0.6deg);
+  }
+  to {
+    transform: translateY(-0.05em) rotate(0.9deg);
+  }
+}
+
+#needs-computer {
+  display: none;
+}
+
+/* Phones and tablets: the game needs a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  #needs-computer {
+    display: block;
+  }
+
+  #cover div {
+    display: none;
+  }
+}
+
+#setup {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: clamp(1.2rem, 4.2vh, 2.8rem);
+  padding: 3vh max(5%, calc(50% - 36rem));
+  overflow-y: auto;
+  background: linear-gradient(rgb(7 10 32 / 25%), rgb(7 10 32 / 62%));
+  color: var(--star);
+}
+
+#setup-level {
+  margin-bottom: -1rem;
+  color: var(--ice);
+  font-size: 1.2rem;
+}
+
+#difficulty {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#difficulty legend,
+#setup h2 {
+  margin-bottom: 0.9rem;
+  padding: 0;
+  font-size: 2rem;
+  font-stretch: 75%;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+#difficulty legend {
+  font-size: clamp(2.4rem, 7vh, 3.6rem);
+}
+
+#difficulty label {
+  position: relative;
+  padding: 1.1rem 1.3rem 1.9rem;
+  border: 1px solid rgb(150 175 255 / 32%);
+  border-radius: 1rem;
+  background: rgb(7 10 32 / 62%);
+  color: #c9d2f5;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+#difficulty b {
+  display: block;
+  color: #fff;
+  font-size: 1.8rem;
+  font-stretch: 80%;
+  line-height: 1.25;
+}
+
+#difficulty span {
+  display: block;
+}
+
+/* The tank of each difficulty: how much oxygen there is */
+#difficulty label::before,
+#difficulty label::after {
+  position: absolute;
+  bottom: 0.95rem;
+  left: 1.3rem;
+  width: calc(100% - 2.6rem);
+  height: 0.35rem;
+  border-radius: 1rem;
+  background: rgb(150 175 255 / 20%);
+  content: '';
+}
+
+#difficulty label::after {
+  width: calc((100% - 2.6rem) * var(--air));
+  background: #7c8fd6;
+}
+
+/* The whole card is the button. The real radio stays for the keyboard and screen readers. */
+#difficulty input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#difficulty label:hover {
+  border-color: rgb(191 234 255 / 70%);
+}
+
+#difficulty label:has(:checked) {
+  border-color: var(--ice);
+  background: rgb(38 60 132 / 72%);
+  box-shadow: inset 0 0 0 1px var(--ice), 0 0 2.5rem rgb(90 150 255 / 35%);
+  color: #fff;
+}
+
+#difficulty label:has(:checked)::after {
+  background: var(--ice);
+}
+
+#difficulty label:has(:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+#keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+#keys div {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+#keys dt {
+  display: grid;
+  place-content: center;
+  height: 5.4rem;
+}
+
+#keys .arrows {
+  grid-template-columns: repeat(3, 2.6rem);
+  gap: 0.25rem;
+}
+
+#keys .arrows kbd:first-child {
+  grid-column: 2;
+}
+
+#keys .arrows kbd:nth-child(2) {
+  grid-column: 1;
+}
+
+#keys kbd {
+  min-width: 2.6rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid rgb(150 175 255 / 45%);
+  border-bottom-width: 4px;
+  border-radius: 0.5rem;
+  background: rgb(20 28 74 / 80%);
+  color: #fff;
+}
+
+#keys svg {
+  height: 4.6rem;
+  fill: rgb(20 28 74 / 80%);
+  stroke: #a9bdf5;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#setup footer {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 0.8rem;
+}
+
+#setup .message {
+  flex: 1;
+}
+
+#begin {
+  padding-inline: 3rem;
+  font-size: 1.25rem;
+}
+
+#story {
+  position: fixed;
+  inset: 0;
+}
+
+#story .skip {
+  color: #fff;
+  text-shadow: 0 0 0.3rem var(--night), 0 0 0.8rem var(--night);
+}
+
+#story kbd {
+  text-shadow: none;
+}
+
+/* Everything is bigger on big screens, or it would be too small to read from far. */
+@media (min-width: 1600px) and (min-height: 850px) {
+  #cover,
+  #setup,
+  #story {
+    zoom: 1.3;
+  }
+
+  /* The same part of the screen as in the small ones */
+  #cover h1 {
+    font-size: min(9.2vw, 18vh);
+  }
+}
+
+/* Black at the end. The next scene starts with closed eyes. */
+#story::after {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--dark, 0);
+  pointer-events: none;
+  content: '';
+}
+
+#story-text {
+  position: absolute;
+  bottom: 12vh;
+  left: 5vw;
+  display: grid;
+  gap: 0.8rem;
+  width: min(27rem, 90vw);
+  padding: 1.4rem 1.7rem 1.5rem;
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+
+#story-text:empty {
+  visibility: hidden;
+}
+
+/* The last sentence is the one that the ship is saying. */
+#story-text p {
+  color: var(--dusk);
+  transition: color 0.8s;
+}
+
+#story-text p:last-child {
+  color: #fff;
+  animation: appear 0.8s;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Opening scene. intro.js changes --eyes and --bands, from 0 to 1. */
 
 #intro {
@@ -343,7 +710,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   visibility: hidden;
 }
 
-#skip {
+.skip {
   position: absolute;
   z-index: 2;
   right: 1.5rem;
@@ -351,7 +718,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   color: var(--muted);
 }
 
-/* Start and pause menu */
+/* Pause menu */
 
 #menu {
   position: fixed;
@@ -372,11 +739,6 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   content: '';
 }
 
-#menu[data-mode='start'] .only-pause,
-#menu[data-mode='pause'] .only-start {
-  display: none;
-}
-
 #menu-content {
   flex: 1;
   display: flex;
@@ -386,7 +748,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   overflow-y: auto;
 }
 
-#menu h1 {
+#menu h2 {
   font-size: 2.9rem;
   font-stretch: 75%;
   font-weight: 700;
@@ -399,66 +761,15 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   font-size: 1.15rem;
 }
 
-#menu h2,
-#menu legend {
+#menu h3 {
   margin-bottom: 0.5rem;
-  padding: 0;
   color: var(--yellow);
   font-size: 1.2rem;
   font-weight: 700;
 }
 
-#menu section p + p,
 #menu section p + .oxygen {
   margin-top: 0.6rem;
-}
-
-#difficulty {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-#difficulty label {
-  position: relative;
-  padding: 0.65rem 0.8rem;
-  border: 2px solid var(--hull-light);
-  border-radius: 5px;
-  background: var(--hull-deep);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-#difficulty b {
-  display: block;
-  color: var(--enamel);
-  font-size: 1.1rem;
-}
-
-/* The whole card is the button. The real radio stays for the keyboard and screen readers. */
-#difficulty input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-#difficulty label:hover {
-  border-color: #48757f;
-}
-
-#difficulty label:has(:checked) {
-  border-color: var(--orange);
-  background: #3a2a1f;
-  color: var(--enamel);
-}
-
-#difficulty label:has(:focus-visible) {
-  outline: 3px solid var(--yellow);
-  outline-offset: 2px;
 }
 
 #controls {
@@ -506,11 +817,11 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   background: var(--hull-deep);
 }
 
-#message {
+#menu .message {
   color: var(--yellow);
 }
 
-#message:empty {
+.message:empty {
   display: none;
 }
 
@@ -821,21 +1132,10 @@ dialog::backdrop {
    space outside, not the ones of the ship. */
 
 #the-end {
-  --ice: #bfeaff;
-  --night: #070a20;
   width: min(23rem, 94vw);
   margin: auto 7vw auto auto;
   padding: 1.5rem 1.9rem 1.7rem;
-  border: 1px solid rgb(150 175 255 / 28%);
-  border-radius: 1.4rem;
-  background:
-    radial-gradient(130% 70% at 100% 0%, rgb(126 74 214 / 38%), transparent 70%),
-    radial-gradient(120% 60% at 0% 100%, rgb(24 104 190 / 34%), transparent 70%),
-    rgb(7 10 32 / 72%);
-  box-shadow: 0 0 5rem rgb(74 96 230 / 30%), inset 0 1px 0 rgb(220 232 255 / 25%);
-  color: #e9eeff;
   text-align: center;
-  backdrop-filter: blur(14px);
 }
 
 #the-end::backdrop {
@@ -893,7 +1193,7 @@ dialog::backdrop {
 
 #orbit p {
   align-self: center;
-  color: #aab6e6;
+  color: var(--dusk);
 }
 
 #total-time {
@@ -943,9 +1243,6 @@ dialog::backdrop {
 
 #the-end button {
   width: 100%;
-  border-bottom-color: #4b83c9;
-  background: var(--ice);
-  color: var(--night);
 }
 
 @media (prefers-reduced-motion: reduce) {

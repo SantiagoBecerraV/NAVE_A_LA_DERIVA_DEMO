@@ -7,10 +7,10 @@ const PLANET = new THREE.Vector3(-0.75, -0.3, -1); // where it is outside
 
 // Plays the scenes of the end, like intro.js: the ship arrives at the station ("docking"), and the shuttle goes
 // back to the Earth ("home").
-export function createFinale({ scene, camera, ship, sound }) {
+export function createFinale({ scene, camera, ship, sound, earthPictures }) {
   const element = document.querySelector('#intro');
   const subtitle = document.querySelector('#subtitle');
-  const outside = createOutside(scene, ship.materials);
+  const outside = createOutside(scene, ship.materials, earthPictures);
   outside.group.visible = false;
   const hall = ship.rooms[HALL];
   let name = null; // of the scene that is playing

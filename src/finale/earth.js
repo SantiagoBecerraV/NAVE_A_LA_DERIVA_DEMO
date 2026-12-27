@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { NOISE } from '../world/sunlight.js';
+import { createPicture } from '../world/paint.js';
+import { NOISE, noise } from '../world/sunlight.js';
 
 // The Earth. The coasts, the deserts and the mountains are simple drawings (longitude and latitude, in degrees), and
 // two shaders paint the details over them only once, in two big images. So each frame is fast to draw.
@@ -222,7 +222,7 @@ const DETAIL_SHADER = `
     float north = abs(latitude);
     // Many clouds in the middle and in the cold half, and few over the deserts
     float amount = 0.16 * exp(-pow((latitude - 0.06) / 0.075, 2.0)) + 0.17 * smoothstep(0.36, 0.62, north) - 0.13 * exp(-pow((north - 0.27) / 0.11, 2.0)) - 0.1 * dry * isLand;
-    float cover = wide + small * 0.34 + amount;
+    float cover = wide + small * 0.34 + amount - 0.05;
     float cloud = smoothstep(0.04, 0.5, cover);
     cloud = max(cloud, smoothstep(0.2, 0.6, small + amount * 1.6 + wide * 0.5) * 0.7);
     cloud = max(cloud, smoothstep(-0.12, 0.35, getSpots(vec3(p.x * 5.0, p.y * 26.0, p.z * 5.0) + push * 5.0, 5) + wide * 0.8) * 0.2); // very thin ones, high in the sky
@@ -336,38 +336,20 @@ const MOON_SHADER = `
     #include <colorspace_fragment>
   }`;
 
-// Returns the group and "update", that turns it a little.
-export function createEarth(radius) {
+// The two images, the same ones for every Earth of the game. They are painted while the page loads.
+export function createEarthPictures() {
+  const uniforms = { noise, map: { value: createMapTexture() } };
+  return [COLOR_SHADER, DETAIL_SHADER].map((shader) => createPicture(SIZE, shader, uniforms));
+}
+
+// Returns the group and "update", that turns it a little. "sun" is the direction of the light.
+export function createEarth(radius, [colors, details], sun = SUN) {
   const group = new THREE.Group();
-  const [colors, details] = [COLOR_SHADER, DETAIL_SHADER].map(() => new THREE.WebGLRenderTarget(...SIZE, {
-    depthBuffer: false,
-    generateMipmaps: true,
-    minFilter: THREE.LinearMipmapLinearFilter,
-    wrapS: THREE.RepeatWrapping,
-    anisotropy: 8,
-  }));
-  const uniforms = { colors: { value: colors.texture }, details: { value: details.texture }, sun: { value: SUN }, time: { value: 0 }, radius: { value: radius } };
+  const uniforms = { noise, colors: { value: colors.texture }, details: { value: details.texture }, sun: { value: sun }, time: { value: 0 }, radius: { value: radius } };
   const ground = new THREE.Mesh(
     new THREE.SphereGeometry(radius, 128, 96),
     new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: GROUND_SHADER }),
   );
-  // The first time that it is visible, while the page loads, the two images are painted.
-  ground.onBeforeRender = (renderer) => {
-    ground.onBeforeRender = () => {};
-    const before = renderer.getRenderTarget();
-    const map = createMapTexture();
-    for (const [target, fragmentShader] of [[colors, COLOR_SHADER], [details, DETAIL_SHADER]]) {
-      const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-      const material = new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader, fragmentShader, depthTest: false, depthWrite: false });
-      const quad = new FullScreenQuad(material);
-      renderer.setRenderTarget(target);
-      quad.render(renderer);
-      quad.dispose();
-      material.dispose();
-    }
-    renderer.setRenderTarget(before);
-    map.dispose();
-  };
   const air = new THREE.Mesh(
     new THREE.SphereGeometry(radius * 1.12, 96, 64),
     new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, vertexShader: VERTEX, fragmentShader: AIR_SHADER }),
