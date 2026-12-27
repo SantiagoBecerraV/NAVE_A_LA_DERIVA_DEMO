@@ -1,31 +1,22 @@
 # Nave a la deriva
 
-Juego en primera persona para aprender a programar. Proyecto en desarrollo.
+[![Portada del juego: la nave flota cerca de Saturno](public/preview.jpg)](https://navealaderiva.vercel.app)
 
-## Cómo ejecutarlo
+Juego 3D en primera persona para aprender a programar con JavaScript. La nave se quedó sin control: repárala escribiendo código antes de quedarte sin oxígeno.
 
-Necesitas [Node.js](https://nodejs.org) 24 y un navegador moderno. En PowerShell, dentro de la carpeta del proyecto:
+**[Jugar ahora](https://navealaderiva.vercel.app)**. Es gratis y no hay que registrarse. Necesitas un computador con teclado y mouse.
 
-```powershell
-npm install
-npm run dev
-```
+## Niveles
 
-Abre la dirección que aparece en la terminal, normalmente `http://localhost:5173`.
-
-## Objetivo
-
-Repara las tres averías de cada sala, en orden, y cruza la salida antes de quedarte sin oxígeno. El oxígeno dura 8, 5 o 3 minutos según la dificultad, y cada reparación fallida cuesta 0, 5 o 10 % de oxígeno. Entre dos salas hay una esclusa que recarga el oxígeno. Si pierdes, repites solo ese nivel.
+Son 5 niveles con 3 ejercicios cada uno. Cada solución correcta repara algo de la nave.
 
 1. **Sala de despertar:** condicionales (`if`, `else`, `&&`).
 2. **Reactor:** arreglos y ciclos (`for`, `while`).
 3. **Taller del robot:** funciones (parámetros y `return`).
-4. **Bodega de carga:** objetos y sus propiedades. El fondo está abierto al espacio y se cruza sobre contenedores.
-5. **Puente de mando:** todo lo anterior mezclado. Te sientas en la silla del piloto y ella te lleva de una pantalla a otra. Es el último nivel: no tiene salida, al arrancar los motores la nave llega a la estación espacial.
+4. **Bodega de carga:** objetos y sus propiedades.
+5. **Puente de mando:** todo lo anterior mezclado.
 
-En la estación hay un tablero con el tiempo de toda la partida (cuenta los intentos fallidos, pero no las pausas) y dos botones: **Jugar de nuevo** y **Terminar juego**, que muestra el viaje de regreso a la Tierra.
-
-Para empezar directamente en otro nivel, cambia el número al final de `http://localhost:5173/?nivel=2` y elige **Continuar en el nivel 2** en la portada.
+El oxígeno dura 8, 5 o 3 minutos según la dificultad, y cada reparación fallida cuesta 0, 5 o 10 % de oxígeno. Entre dos salas hay una esclusa que lo recarga. Si pierdes, repites solo ese nivel.
 
 ## Controles
 
@@ -36,24 +27,46 @@ Para empezar directamente en otro nivel, cambia el número al final de `http://l
 - **Esc:** pausar y ajustar la sensibilidad del mouse y el volumen
 - **Espacio:** saltar las escenas
 
-## Comprobaciones
+## Cómo está hecho
+
+- **[Three.js](https://threejs.org)** dibuja el juego. Las salas, los planetas y el robot se crean con código, sin modelos 3D descargados.
+- **[Monaco](https://microsoft.github.io/monaco-editor/)**, el editor de VS Code, está en las terminales.
+- **Web Worker:** el código del jugador corre en un hilo separado. Si tarda más de un segundo, por ejemplo por un ciclo infinito, se detiene y el juego no se congela.
+- **[Vite](https://vite.dev)** y **[Vitest](https://vitest.dev)** arman el proyecto y corren las pruebas.
+
+Es mi primer videojuego. Lo hice junto a Claude Code, una inteligencia artificial que escribió el código. Yo puse las ideas, dirigí las pruebas de cada nivel, pedí los cambios y conecté las piezas.
+
+| Carpeta | Qué tiene |
+|---|---|
+| `src/puzzles` | Los 15 ejercicios |
+| `src/terminal` | El editor y la ejecución del código del jugador |
+| `src/world` | Las salas, los objetos y el movimiento |
+| `src/game` | Los niveles, el oxígeno y el tiempo |
+| `src/start`, `src/intro`, `src/finale` | La portada, la escena inicial y el final |
+| `src/sound` | Las voces y los sonidos |
+| `tests` | Las pruebas |
+
+## Cómo ejecutarlo
+
+Necesitas [Node.js](https://nodejs.org) 24 y un navegador moderno. En una terminal, dentro de la carpeta del proyecto:
+
+```powershell
+npm install
+npm run dev
+```
+
+Abre la dirección que aparece en la terminal, normalmente `http://localhost:5173`. Para empezar en otro nivel, añade el número al final, como en `http://localhost:5173/?nivel=2`, y elige **Continuar en el nivel 2** en la portada.
+
+Para correr las pruebas y crear en `dist` los archivos que se publican:
 
 ```powershell
 npm test
 npm run build
-npm run preview
 ```
-
-`npm run build` crea en `dist` los archivos que se publican, y `npm run preview` los abre en tu computador para probarlos.
 
 ## Publicación
 
-El proyecto está listo para los dos sitios, y ninguno necesita claves:
-
-- **[Vercel](https://vercel.com):** al importar el repositorio detecta Vite solo. Después publica el juego cada vez que cambia la rama `main`. El repositorio puede ser privado.
-- **GitHub Pages:** necesita un repositorio público y activarlo en **Settings → Pages → Source → GitHub Actions**. Se publica a mano desde la pestaña **Actions**, con `.github/workflows/deploy.yml`, que antes corre las pruebas.
-
-`vite.config.js` pone la dirección correcta en las etiquetas `og:` de `index.html`, que son la tarjeta que muestra LinkedIn. La imagen de esa tarjeta es `public/preview.jpg`.
+[Vercel](https://vercel.com) publica el juego cada vez que cambia la rama `main`. También se puede publicar a mano en GitHub Pages desde la pestaña **Actions**, con `.github/workflows/deploy.yml`. Ninguno necesita claves en el repositorio.
 
 ## Audios de ElevenLabs
 
@@ -66,3 +79,7 @@ Con ese mismo modelo se grabaron los ocho sonidos de metal de la bodega de carga
 El sonido de robot, de altavoz y de pasillo se hace con código en `src/sound/speaker.js`. Tiene dos versiones: `ALARM` para la emergencia del inicio y `CALM`, más suave, para la historia y el final.
 
 Los audios se crearon con el plan gratis: no permite uso comercial y pide mencionar a elevenlabs.io en el título al publicarlos. La portada del juego ya lo menciona.
+
+## Uso del código
+
+Puedes leer el código para aprender de él. El proyecto no tiene una licencia de código abierto: si quieres copiarlo, modificarlo o publicarlo, pídeme permiso primero.
