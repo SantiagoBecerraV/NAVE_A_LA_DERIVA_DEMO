@@ -287,6 +287,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 player.controls.addEventListener('unlock', () => {
+  if (player.isRecapturing()) return; // it comes back at once
   menu.hidden = terminalIsOpen || game.status !== 'playing';
   if (!menu.hidden) sound.pause();
   crosshair.hidden = true;
@@ -365,6 +366,8 @@ function update(elapsed) {
   // The limit avoids a big jump through a wall after a slow frame.
   const seconds = Math.min(elapsed, 0.05);
   const isPlaying = player.controls.isLocked;
+  // The window can lose the focus without telling the page.
+  if (isPlaying && !document.hasFocus()) player.controls.unlock();
 
   // No oxygen is lost until the player can move.
   if (isPlaying && !intro.isDone()) {

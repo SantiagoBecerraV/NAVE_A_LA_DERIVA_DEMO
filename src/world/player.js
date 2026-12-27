@@ -29,11 +29,32 @@ export function createPlayer(camera, canvas, start, colliders, play) {
     if (controls.isLocked) keys.add(event.code);
   });
   document.addEventListener('keyup', (event) => keys.delete(event.code));
-  // Forget held keys on pause, or the player would keep walking on return.
-  controls.addEventListener('unlock', () => keys.clear());
   // A notification can take the focus and show the cursor while the mouse is
   // still captured. Releasing it pauses the game instead of leaving it stuck.
   window.addEventListener('blur', () => controls.unlock());
+
+  // An assistant or another program can also show the cursor while the browser still thinks that it is captured.
+  // The page cannot see that, so in these moments it releases the mouse and captures it again from zero.
+  let isRecapturing = false;
+  function recapture() {
+    if (!controls.isLocked || isRecapturing) return;
+    isRecapturing = true;
+    controls.unlock();
+  }
+  document.addEventListener('mousedown', recapture); // what everybody does when the mouse is lost
+  document.documentElement.addEventListener('mouseleave', recapture); // a captured mouse never leaves the page
+  window.addEventListener('focus', recapture);
+
+  controls.addEventListener('unlock', () => {
+    if (isRecapturing) lockMouse();
+    // Forget held keys on pause, or the player would keep walking on return.
+    else keys.clear();
+  });
+  controls.addEventListener('lock', () => (isRecapturing = false));
+  document.addEventListener('pointerlockerror', () => {
+    isRecapturing = false;
+    keys.clear();
+  });
 
   async function lockMouse() {
     try {
@@ -79,6 +100,7 @@ export function createPlayer(camera, canvas, start, colliders, play) {
     stamina,
     lockMouse,
     setSensitivity,
+    isRecapturing: () => isRecapturing,
     update,
     canUse: (target) => canUse(camera.position, getYaw(), target),
   };
