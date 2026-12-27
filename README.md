@@ -41,7 +41,16 @@ Para empezar directamente en otro nivel, cambia el número al final de `http://l
 ```powershell
 npm test
 npm run build
+npm run preview
 ```
+
+`npm run build` crea en `dist` los archivos que se publican, y `npm run preview` los abre en tu computador para probarlos.
+
+## Publicación
+
+`.github/workflows/deploy.yml` publica el juego en GitHub Pages cada vez que cambia la rama `main`: corre las pruebas, construye el proyecto y sube `dist`. Si una prueba falla, no publica nada. Solo hay que activarlo una vez en GitHub, en **Settings → Pages → Source → GitHub Actions**.
+
+La dirección queda `https://santiagobecerrav.github.io/NAVE_A_LA_DERIVA_DEMO/`. Si cambia, hay que cambiarla también en las etiquetas `og:` de `index.html`, que son la tarjeta que muestra LinkedIn. La imagen de esa tarjeta es `public/preview.jpg`.
 
 ## Audios de ElevenLabs
 
@@ -49,8 +58,8 @@ Las cuatro frases de la historia, las cinco de la escena inicial y las siete del
 
 Los pasos (`src/sound/steps.wav`) también son de ElevenLabs, con el modelo `eleven_text_to_sound_v3`. Son ocho pisadas recortadas de una misma toma.
 
-Con ese mismo modelo se grabaron los ocho sonidos de metal de la bodega de carga (`src/sound/cargo`): motor, cadena, cabrestante, golpes y crujidos. También los cinco del final (`src/sound/flight`): motores, propulsores, acople, botón y máquinas. `src/sound/recordings.js` los mezcla.
+Con ese mismo modelo se grabaron los ocho sonidos de metal de la bodega de carga (`src/sound/cargo`): motor, cadena, cabrestante, golpes y crujidos. También los cinco del final (motores, propulsores, acople, botón y máquinas) y los dos de la roca que rompe la ventana (golpe y vidrio), que están en `src/sound/flight`. `src/sound/recordings.js` los mezcla.
 
 El sonido de robot, de altavoz y de pasillo se hace con código en `src/sound/speaker.js`. Tiene dos versiones: `ALARM` para la emergencia del inicio y `CALM`, más suave, para la historia y el final.
 
-Los audios se crearon con el plan gratis: no permite uso comercial y pide mencionar a ElevenLabs en el título al publicarlos.
+Los audios se crearon con el plan gratis: no permite uso comercial y pide mencionar a elevenlabs.io en el título al publicarlos. La portada del juego ya lo menciona.
