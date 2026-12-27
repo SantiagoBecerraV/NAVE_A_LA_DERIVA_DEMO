@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { addDoorWall } from './airlock.js';
 import { createBreach, createHole } from './breach.js';
 import { COLORS, createBuilder } from './builder.js';
-import { createConsole } from './console.js';
 import { createEnergy } from './energy.js';
 import { addBrokenFloor, addChain, createLoad } from './load.js';
 import { createRepairs } from './repairs.js';
 import { createArm, createHelmet, createRobot } from './robot.js';
 import { DOCK_Z, getRobotPose, isInTheWay, LOAD_RADIUS, ROBOT_RADIUS, ROUTE_SECONDS, WORKSHOP_LENGTH } from './route.js';
 import { createBlueprintTexture } from './textures.js';
+import { createWorkbench } from './workbench.js';
 
 // Room of level 3: a workshop like a fan, narrow at the entrance and wide at the end. The robot hangs in
 // the middle, and a rock broke the wall at the end.
@@ -29,7 +29,7 @@ const CHARGER = { x: 1.35, y: 1.2, z: 1.25 }; // the battery, from the robot
 
 // Floor, ceiling and walls. Returns one group for each diagonal wall: x goes along the wall and z into the room.
 function addHull(builder, group, colliders, startZ) {
-  const { add, box, panel, lamp, label, materials } = builder;
+  const { add, box, panel, lamp, label, block, materials } = builder;
   // The floor and the ceiling have the same outline. Each one turns to a different side.
   for (const [side, y, material] of [[1, 0, materials.floor], [-1, HEIGHT, materials.ceiling]]) {
     const right = CORNERS.map(([x, z]) => new THREE.Vector2(x, -z * side));
@@ -64,6 +64,7 @@ function addHull(builder, group, colliders, startZ) {
     box([x * 2, 0.34, 0.3], materials.petrol, [0, HEIGHT - 0.17, z]);
     for (const side of [-1, 1]) {
       box([0.34, HEIGHT, 0.4], materials.petrol, [side * (x - 0.1), HEIGHT / 2, z]);
+      block(side * (x - 0.1), z, 0.34, 0.4);
       box([1.1, 0.14, 0.14], materials.petrol, [side * (x - 0.55), HEIGHT - 0.62, z], [0, 0, side * 0.75]);
       lamp(new THREE.BoxGeometry(1.3, 0.04, 0.14), 0xffe9c9, [side * x * 0.52, HEIGHT - 0.36, z]);
     }
@@ -106,6 +107,7 @@ function addProps(builder, group, colliders, startZ, energy, [leftWall, rightWal
   const rack = new THREE.Group();
   rack.position.set(-3.7, 0, -WORKSHOP_LENGTH + 0.1);
   group.add(rack);
+  rack.updateMatrixWorld();
   box([2.6, 0.14, 0.2], materials.dark, [0, 3.1, 0.08], undefined, rack);
   for (const x of [-0.75, 0.05]) createArm(builder, rack, [x, 2.85, 0.3], x < 0 ? -1 : 1);
   box([0.5, 1.5, 0.04], materials.petrol, [0.9, 2.2, 0.04], undefined, rack);
@@ -119,9 +121,11 @@ function addProps(builder, group, colliders, startZ, energy, [leftWall, rightWal
     panel([0.1, 0.7], materials.hazard, [x + sideX * 0.95, 0.01, z + sideZ * 0.8], [-HALF_TURN, 0, 0]);
   }
 
-  // The table is on a diagonal wall, so its obstacle is a line.
-  const table = [-2.1, 1.1].map((along) => leftWall.localToWorld(new THREE.Vector3(along, 0, 0.42)));
-  colliders.push({ x: table[0].x, z: table[0].z, toX: table[1].x, toZ: table[1].z, radius: 0.4 });
+  // These are on walls that turn, so the obstacle of each one is a line: the table, the batteries, the tools and the arms.
+  for (const [wall, from, to, distance, radius] of [[leftWall, -2.1, 1.1, 0.42, 0.4], [rightWall, -2.1, 1.5, 0.15, 0.25], [rack, -0.85, 1, 0.2, 0.3]]) {
+    const [start, end] = [from, to].map((along) => wall.localToWorld(new THREE.Vector3(along, 0, distance)));
+    colliders.push({ x: start.x, z: start.z, toX: end.x, toZ: end.z, radius });
+  }
 }
 
 // Two posts with a beam, where the chains hold the robot, and the charger of its battery.
@@ -192,7 +196,7 @@ export function createWorkshop(scene, colliders, materials, startZ, titles, play
   addProps(builder, group, colliders, startZ, energy, diagonals);
   const { chains, clamps } = addDock(builder, group, energy, builder.block);
   const breach = createBreach(builder, group, energy, BREACH, play);
-  colliders.push({ ...breach.rock, z: startZ + breach.rock.z });
+  colliders.push(...breach.obstacles.map(({ z, toZ = z, ...obstacle }) => ({ ...obstacle, z: startZ + z, toZ: startZ + toZ })));
 
   // In the order the player repairs them: in front of the robot, left and right.
   const terminals = [
@@ -200,11 +204,10 @@ export function createWorkshop(scene, colliders, materials, startZ, titles, play
     { x: -SIDE + 0.6, z: -10.6, turn: HALF_TURN },
     { x: SIDE - 0.6, z: -9.4, turn: -HALF_TURN },
   ];
-  const consoles = terminals.map((position, i) => {
-    const terminal = createConsole(builder, position, titles[i]);
-    terminal.setState('off');
-    group.add(terminal.group);
-    return terminal;
+  const benches = terminals.map((position, i) => {
+    const bench = createWorkbench(builder, group, position, ['battery', 'arms', 'route'][i], titles[i]);
+    bench.setState('off');
+    return bench;
   });
   for (const [text, i] of [['Brazos del robot', 1], ['Ruta del robot', 2]]) {
     const { z, turn } = terminals[i];
@@ -281,7 +284,7 @@ export function createWorkshop(scene, colliders, materials, startZ, titles, play
   return {
     group,
     terminals: terminals.map(({ x, z }) => ({ x, z: startZ + z })),
-    setTerminal: (index, state) => consoles[index].setState(state),
+    setTerminal: (index, state) => benches[index].setState(state),
     repair: repairs.start,
     animate(time) {
       energy.setTime(time);

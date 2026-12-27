@@ -223,19 +223,6 @@ export function createEmergencyTexture() {
   });
 }
 
-export function createKeyboardTexture() {
-  return makeTexture(512, 192, (context, width, height) => {
-    context.fillStyle = '#1a2224';
-    context.fillRect(0, 0, width, height);
-    for (let row = 0; row < 4; row++) {
-      for (let column = 0; column < 12; column++) {
-        context.fillStyle = row === 0 && column > 9 ? '#f2762e' : '#cfd3c8';
-        context.fillRect(14 + column * 41, 12 + row * 43, 33, 34);
-      }
-    }
-  });
-}
-
 // Soft circle used as the shine around lamps.
 export function createGlowTexture() {
   return makeTexture(128, 128, (context) => {
@@ -414,7 +401,7 @@ export function createNebulaTexture() {
       const y = height / 2 + (Math.random() - 0.5) * 420 + Math.sin(x / 260) * 110;
       const radius = 60 + Math.random() * 210;
       const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
-      gradient.addColorStop(0, ['#04161d', '#150a1a', '#081226', '#190e06'][i % 4]);
+      gradient.addColorStop(0, ['#04161d', '#150a1e', '#081230', '#14081c'][i % 4]);
       gradient.addColorStop(1, '#000000');
       context.fillStyle = gradient;
       // Drawn again on the other side, so the image has no visible seam.

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { addDoorWall, createWallShape } from './airlock.js';
 import { COLORS, createBuilder } from './builder.js';
-import { createConsole } from './console.js';
 import { createCore, RAIL, WELL } from './core.js';
 import { createEnergy } from './energy.js';
+import { createReactorDesk } from './reactorDesk.js';
 import { createRepairs } from './repairs.js';
 
 // Room of level 2: a hall with eight walls, a glass dome and the reactor in the middle, and one small room at each side.
@@ -192,11 +192,10 @@ export function createReactor(scene, colliders, materials, startZ, titles, play)
     { x: sideX, z: 0, turn: -HALF_TURN },
     { x: 0, z: RAIL + 0.5, turn: 0 },
   ];
-  const consoles = terminals.map((position, i) => {
-    const terminal = createConsole(builder, position, titles[i]);
-    terminal.setState('off');
-    group.add(terminal.group);
-    return terminal;
+  const desks = terminals.map((position, i) => {
+    const desk = createReactorDesk(builder, group, position, ['rods', 'meter', 'cooling'][i], titles[i]);
+    desk.setState('off');
+    return desk;
   });
   const lineLength = sideX - WELL.radius - 0.4;
   const lines = [
@@ -251,7 +250,7 @@ export function createReactor(scene, colliders, materials, startZ, titles, play)
     group,
     terminals: terminals.map(({ x, z }) => ({ x, z: centerZ + z })),
     setTerminal(index, state) {
-      consoles[index].setState(state);
+      desks[index].setState(state);
       lines[index]({ broken: COLORS.amber, repaired: COLORS.green }[state]);
     },
     repair: repairs.start,

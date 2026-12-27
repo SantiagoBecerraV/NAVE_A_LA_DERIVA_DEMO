@@ -87,7 +87,8 @@ export function createBreach(builder, group, energy, [x, y, z], play) {
 
   let wait = 2; // seconds until the next sparks
   return {
-    rock: { x: x - 0.1, z: z + 1.05, radius: 0.5 },
+    // The rock, and the metal that bends into the room
+    obstacles: [{ x: x - 0.1, toX: x - 0.1, z: z + 1.05, radius: 0.5 }, { x: x - 1, toX: x + 1, z, radius: 0.45 }],
     animate(time) {
       const strength = 0.5 + 0.5 * Math.sin(time * 3);
       light.intensity = 4 + 16 * strength;

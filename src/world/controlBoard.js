@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addWear, createRandom } from './surfaces.js';
 import { FONT, makeTexture } from './textures.js';
 
-// The board of each computer of the bridge and of level 1: a keyboard, warning lights, switches and knobs, all of them with their
+// The board of each computer of the ship: a keyboard, warning lights, switches and knobs, all of them with their
 // real size. The same list of places draws the letters on the metal and puts the solid parts over them.
 // Places are in meters from the middle of the board: x to the right, y up and z out of it.
 export const BOARD = { width: 1.46, height: 0.36 };
@@ -34,7 +34,7 @@ const SWITCHES = { x: 0.475, y: 0.083, step: 0.072 };
 const KNOBS = { x: 0.425, y: -0.055, step: 0.108 };
 const GUARD = { x: 0.655, y: -0.055 };
 
-// What each computer controls. "lit" are the warning lights that are on, with their color.
+// What each computer controls. "lit" are the warning lights that are on, with their color. "paint" is the color of the metal.
 export const BOARDS = {
   energy: {
     display: 'RED A  28,1 V     RED B  27,9 V     CARGA  72 %',
@@ -85,6 +85,62 @@ export const BOARDS = {
     knobs: ['FUERZA', 'RAPIDEZ'],
     guard: 'ABRIR',
   },
+  // Level 2: the reactor
+  rods: {
+    paint: '#4d6d62',
+    display: 'BARRAS  5     POTENCIA  88 %     PINZA  LISTA',
+    lights: ['BARRA 1', 'BARRA 2', 'BARRA 3', 'BARRA 4', 'BARRA 5', 'PINZA', 'GUÍA', 'FRENO', 'SELLO', 'TAPA', 'URANIO', 'BORO', 'GRAFITO', 'AUTO', 'MANUAL', 'SUELTA', 'CHOQUE', 'MÁXIMO', 'PRUEBA', 'SILENCIO'],
+    lit: { 0: 'green', 1: 'green', 2: 'green', 3: 'green', 4: 'red', 5: 'white', 8: 'green', 14: 'white', 15: 'red' },
+    switches: ['PINZA', 'GUÍA', 'FRENO', 'SELLO', 'TAPA', 'LUCES'],
+    knobs: ['ALTURA', 'FUERZA'],
+    guard: 'SOLTAR',
+  },
+  meter: {
+    paint: '#4d6d62',
+    display: 'TURBINA  3000 rpm     RED  6,3 kV     TOTAL  ---',
+    lights: ['TURBINA', 'BOBINA A', 'BOBINA B', 'BARRAS', 'RED A', 'RED B', 'CORTE', 'TIERRA', 'MEDIDOR', 'SUMA', 'AMPERIOS', 'VOLTIOS', 'VATIOS', 'AUTO', 'MANUAL', 'FALLO', 'EXCESO', 'MÁXIMO', 'PRUEBA', 'SILENCIO'],
+    lit: { 0: 'green', 1: 'green', 2: 'green', 4: 'white', 8: 'red', 9: 'amber', 14: 'white', 15: 'red' },
+    switches: ['BOBINA A', 'BOBINA B', 'RED A', 'RED B', 'MEDIDOR', 'LUCES'],
+    knobs: ['ESCALA', 'CERO'],
+    guard: 'CORTE',
+  },
+  cooling: {
+    paint: '#4d6d62',
+    display: 'NÚCLEO  940 °C     AGUA  28 %     BOMBA  PARADA',
+    lights: ['BOMBA 1', 'BOMBA 2', 'BOMBA 3', 'TANQUE', 'FILTRO', 'ENTRADA', 'SALIDA', 'VÁLV. A', 'VÁLV. B', 'VAPOR', 'FRÍO', 'NIVEL', 'PRESIÓN', 'AUTO', 'MANUAL', 'CALOR', 'FUGA', 'MÁXIMO', 'PRUEBA', 'SILENCIO'],
+    lit: { 0: 'amber', 4: 'green', 5: 'white', 9: 'red', 11: 'amber', 14: 'white', 15: 'red', 17: 'red' },
+    switches: ['BOMBA 1', 'BOMBA 2', 'BOMBA 3', 'VÁLV. A', 'VÁLV. B', 'LUCES'],
+    knobs: ['CAUDAL', 'PRESIÓN'],
+    guard: 'VACIAR',
+  },
+  // Level 3: the workshop
+  battery: {
+    paint: '#5e2f20',
+    display: 'BATERÍA  4     CARGA  08 %     CORRIENTE  0 A',
+    lights: ['CELDA 1', 'CELDA 2', 'CELDA 3', 'CELDA 4', 'CELDA 5', 'PINZA +', 'PINZA -', 'CABLE', 'RED', 'FUSIBLE', 'LENTA', 'RÁPIDA', 'PULSOS', 'AUTO', 'MANUAL', 'VACÍA', 'CALOR', 'MÁXIMO', 'PRUEBA', 'SILENCIO'],
+    lit: { 0: 'amber', 5: 'green', 6: 'green', 8: 'white', 10: 'white', 14: 'white', 15: 'red' },
+    switches: ['RED', 'LENTA', 'RÁPIDA', 'PULSOS', 'AIRE', 'LUZ'],
+    knobs: ['VOLTIOS', 'AMPERIOS'],
+    guard: 'CARGAR',
+  },
+  arms: {
+    paint: '#5e2f20',
+    display: 'BRAZO A  0 N     BRAZO B  0 N     PINZA  ABIERTA',
+    lights: ['HOMBRO', 'CODO', 'MUÑECA', 'DEDO 1', 'DEDO 2', 'DEDO 3', 'PULGAR', 'ACEITE', 'BOMBA', 'MOTOR A', 'MOTOR B', 'SENSOR', 'FRENO', 'AUTO', 'MANUAL', 'DÉBIL', 'CHOQUE', 'MÁXIMO', 'PRUEBA', 'SILENCIO'],
+    lit: { 0: 'green', 1: 'green', 3: 'amber', 4: 'amber', 5: 'amber', 7: 'white', 14: 'white', 15: 'red' },
+    switches: ['HOMBRO', 'CODO', 'MUÑECA', 'DEDOS', 'BOMBA', 'LUZ'],
+    knobs: ['FUERZA', 'RAPIDEZ'],
+    guard: 'APRETAR',
+  },
+  route: {
+    paint: '#5e2f20',
+    display: 'PASOS  00     GIRO  000°     SEÑAL  92 %',
+    lights: ['ADELANTE', 'ATRÁS', 'IZQUIERDA', 'DERECHA', 'PARAR', 'PIE A', 'PIE B', 'CÁMARA', 'RADAR', 'ANTENA', 'MAPA', 'META', 'CARGA', 'AUTO', 'MANUAL', 'SIN RUTA', 'CHOQUE', 'CAÍDA', 'PRUEBA', 'SILENCIO'],
+    lit: { 4: 'amber', 7: 'green', 9: 'green', 10: 'white', 12: 'white', 14: 'white', 15: 'red' },
+    switches: ['CÁMARA', 'RADAR', 'ANTENA', 'PIES', 'BOCINA', 'LUZ'],
+    knobs: ['RAPIDEZ', 'GIRO'],
+    guard: 'ANDAR',
+  },
 };
 const LIGHT_COLORS = { green: '#46c76e', amber: '#f2a93b', red: '#e8452f', white: '#dfe9e6' };
 
@@ -126,9 +182,9 @@ function createPen(context) {
 }
 
 // "isLight" draws only what shines, on black. The material adds it to the other drawing.
-function drawBoard(context, { display, lights, lit, switches, knobs, guard }, isLight) {
+function drawBoard(context, { display, lights, lit, switches, knobs, guard, paint = '#465159' }, isLight) {
   const { toX, toY, rect, frame, write } = createPen(context);
-  rect(isLight ? '#000000' : '#465159', 0, 0, BOARD.width, BOARD.height);
+  rect(isLight ? '#000000' : paint, 0, 0, BOARD.width, BOARD.height);
   const ink = isLight ? '#4a4f4e' : '#e3e6e0'; // the letters on the metal shine a little
 
   if (!isLight) {
@@ -199,7 +255,7 @@ function drawBoard(context, { display, lights, lit, switches, knobs, guard }, is
     context.stroke();
   }
   context.restore();
-  rect('#465159', GUARD.x, GUARD.y, 0.05, 0.078);
+  rect(paint, GUARD.x, GUARD.y, 0.05, 0.078);
 }
 
 // A key is narrower at the top. Its colors are the ones that the drawing has under it.

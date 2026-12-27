@@ -6,7 +6,7 @@ const LAMP_COLORS = { off: 0x2a1c12, broken: COLORS.red, repaired: COLORS.green 
 
 // A terminal of the cargo bay: the post of the crane operator. A cage of orange tubes protects a big screen that hangs
 // from its top, with two levers below. The lamp above shows its state from far away.
-// It works like the terminals of the other rooms (console.js). Turn is 0 when it looks back, to the start of the ship.
+// It works like the terminals of the other rooms. Turn is 0 when it looks back, to the start of the ship.
 export function createCargoConsole(builder, { x, z, turn }, title, sign) {
   const { add, box, pipe, panel, label, lamp, glow, block, materials } = builder;
   const group = new THREE.Group();
