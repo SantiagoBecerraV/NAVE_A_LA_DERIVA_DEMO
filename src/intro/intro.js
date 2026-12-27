@@ -7,7 +7,7 @@ import { DURATION, EVENTS, getMoment } from './timeline.js';
 // It is done from the beginning when the game starts in another level.
 export function createIntro({ camera, canvas, room, door, sound, isDone }) {
   const element = document.querySelector('#intro');
-  const subtitle = document.querySelector('#subtitle');
+  const subtitle = element.querySelector('.subtitle');
   const steam = createSteam(room.group);
   const sparks = createSparks(room.group, [3.4, 2.8, 1.9]);
   const angles = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -56,7 +56,7 @@ export function createIntro({ camera, canvas, room, door, sound, isDone }) {
     if (name === 'voice') sound.say(id);
     else sound.playIntro(name);
     if (name === 'alarm') room.setAlarm(true);
-    if (name === 'impact') breakShip();
+    if (name === 'windowHit') breakShip();
     if (name === 'terminal') room.setTerminal(0, 'broken');
   }
 

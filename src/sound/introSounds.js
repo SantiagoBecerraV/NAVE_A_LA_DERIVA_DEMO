@@ -21,7 +21,7 @@ export function createIntroSounds(context, { createFilter, play, playNoise, play
       playNoise('highpass', 2600, { loudness: 0.22, attack: 0.05, seconds: 2.2 });
       playTone('triangle', 90, { to: 160, loudness: 0.3, seconds: 1.5 });
     },
-    impact() {
+    explosion() {
       playNoise('lowpass', 420, { loudness: 1, seconds: 2.6 });
       playTone('sine', 110, { to: 28, loudness: 0.65, seconds: 1.8 });
       playTone('sawtooth', 240, { to: 30, loudness: 0.12, seconds: 1.6 }); // the power goes down

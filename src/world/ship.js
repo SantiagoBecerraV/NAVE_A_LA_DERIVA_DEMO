@@ -30,8 +30,18 @@ export const HALL = 5; // the room inside the station, that has no level
 const HALL_DISTANCE = 32; // meters after the start of the bridge
 
 // The whole ship: the rooms go one after another, with an airlock between them. After the last one there is a room
-// of the station. "play" makes a sound.
-export function createShip(scene, titles, play) {
+// of the station. "play" makes a sound. The parts are made one by one, and "rest" waits between them, so the page does
+// not stop for seconds.
+export async function createShip(scene, titles, play, rest) {
+  async function build(parts) {
+    const built = [];
+    for (const create of parts) {
+      built.push(create());
+      await rest();
+    }
+    return built;
+  }
+
   const colliders = [];
   const builder = createBuilder(scene, colliders);
   const [firstLength, secondLength, thirdLength, fourthLength] = HALLWAYS.map(getAirlockLength);
@@ -45,19 +55,20 @@ export function createShip(scene, titles, play) {
   const space = createSpace(scene);
   const rockPlaces = [0, reactorStart, workshopStart, cargoStart, bridgeStart - 8]; // where the rocks pass in each room
 
-  const airlocks = [ROOM_END, reactorEnd, workshopEnd, cargoEnd].map((z, i) =>
-    createAirlock(scene, colliders, builder.materials, z, HALLWAYS[i], space, play),
+  const airlocks = await build(
+    [ROOM_END, reactorEnd, workshopEnd, cargoEnd].map((z, i) => () => createAirlock(scene, colliders, builder.materials, z, HALLWAYS[i], space, play)),
   );
   // Each level has walls of a different material.
   const [quiet, welded, ribbed, triangles] = createWalls().map((walls) => ({ ...builder.materials, ...walls }));
-  const rooms = [
-    createRoom(scene, colliders, quiet, titles[0], space, play),
-    createReactor(scene, colliders, welded, reactorStart, titles[1], play),
-    createWorkshop(scene, colliders, ribbed, workshopStart, titles[2], play),
-    createCargo(scene, colliders, triangles, cargoStart, titles[3], play),
-    createBridge(scene, colliders, builder.materials, bridgeStart, titles[4], space, play),
-    createHall(scene, colliders, builder.materials, bridgeStart - HALL_DISTANCE, play),
-  ];
+  await rest();
+  const rooms = await build([
+    () => createRoom(scene, colliders, quiet, titles[0], space, play),
+    () => createReactor(scene, colliders, welded, reactorStart, titles[1], play),
+    () => createWorkshop(scene, colliders, ribbed, workshopStart, titles[2], play),
+    () => createCargo(scene, colliders, triangles, cargoStart, titles[3], play),
+    () => createBridge(scene, colliders, builder.materials, bridgeStart, titles[4], space, play),
+    () => createHall(scene, colliders, builder.materials, bridgeStart - HALL_DISTANCE, play),
+  ]);
 
   // The airlocks share one light, because each light makes the game slower. It follows the player.
   const airlockLight = new THREE.PointLight(0xffffff, LIGHT_STRENGTH);

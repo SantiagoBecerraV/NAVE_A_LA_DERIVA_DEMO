@@ -20,6 +20,7 @@ export function createSound() {
   let volume = 1;
   let voice = null;
   const clips = {};
+  const getClip = (name) => clips[name];
   // Downloaded before the game starts, so the first line is ready on time.
   const downloads = Object.entries(audioFiles).map(async ([path, url]) => {
     const id = path.match(/(\w+)\.\w+$/)[1];
@@ -44,7 +45,7 @@ export function createSound() {
     introOutput = createOutput(1, output);
     speaker = createSpeaker(context, introOutput);
     calmSpeaker = createSpeaker(context, output, CALM);
-    introSounds = createIntroSounds(context, createTools(context, introOutput), speaker);
+    introSounds = { ...createIntroSounds(context, createTools(context, introOutput), speaker), ...createRecordings(context, introOutput, getClip) };
     for (const download of downloads) {
       download
         .then(async ({ id, data }) => {
@@ -64,14 +65,14 @@ export function createSound() {
       introOutput.gain.linearRampToValueAtTime(0, context.currentTime + 0.4);
       const echo = createEcho(context, output);
       const tools = createTools(context, echo);
-      gameSounds = { ...createGameSounds(tools), ...createRecordings(context, echo, (name) => clips[name]) };
+      gameSounds = { ...createGameSounds(tools), ...createRecordings(context, echo, getClip) };
       // With the long echo of the other sounds, there is a hiss behind each step.
       gameSounds.step = createFootsteps(context, createEcho(context, output, { seconds: 0.4, highest: 1800 }), () => clips.steps);
       setReactor = createHum(context, output, tools);
     },
     playIntro(name) {
       // The hit cuts the last word.
-      if (name === 'impact') voice?.stop();
+      if (name === 'windowHit') voice?.stop();
       introSounds[name]();
     },
     // Before the game starts there are no sounds, so this does nothing.

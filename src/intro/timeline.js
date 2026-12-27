@@ -68,7 +68,7 @@ export const EVENTS = [
   { time: 0.5, name: 'chime' },
   { time: 4.2, name: 'alarm' },
   { time: 5.6, name: 'steam' },
-  { time: IMPACT, name: 'impact' },
+  { time: IMPACT, name: 'windowHit' },
   { time: DOOR_CLOSES, name: 'door' },
   { time: 18, name: 'terminal' },
   ...LINES.map(({ from, id }) => ({ time: from, name: 'voice', id })),

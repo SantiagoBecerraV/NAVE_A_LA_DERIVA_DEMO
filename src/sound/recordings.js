@@ -1,5 +1,5 @@
-// Recordings, because code does not sound like steel or like an engine: the metal of level 4, and the ships and
-// doors of the last level and its ending.
+// Recordings, because code does not sound like steel or like an engine: the rock that breaks the window at the start,
+// the metal of level 4, and the ships and doors of the last level and its ending.
 // Each sound has one or more layers. "from" is where the recording starts and "delay" is the wait, in seconds.
 // With a "rate" of less than 1 it is slower and deeper, so it sounds heavier. "highest" takes out the high part.
 // These last as long as each movement: the crane, and a screen and the chair of the bridge.
@@ -14,6 +14,12 @@ const MOVEMENTS = {
   chairMoves: [{ clip: 'motor', from: 1, rate: 1.9, loudness: 2.6, highest: 2400 }],
 };
 const HITS = {
+  windowHit: [
+    { clip: 'rockHit', from: 0.12, loudness: 0.78 },
+    { clip: 'rockHit', from: 0.12, rate: 0.5, loudness: 0.7, highest: 260 }, // what the floor feels
+    { clip: 'glassCrack', from: 0.2, loudness: 0.9, delay: 0.05 },
+    { clip: 'glassCrack', from: 0.3, rate: 0.75, loudness: 0.45, delay: 0.75 }, // the cracks grow
+  ],
   containerLands: [
     { clip: 'boom', from: 0.06, rate: 0.78, loudness: 2.3 },
     { clip: 'slam', from: 0.15, rate: 0.7, loudness: 0.4 },

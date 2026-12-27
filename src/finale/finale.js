@@ -9,7 +9,7 @@ const PLANET = new THREE.Vector3(-0.75, -0.3, -1); // where it is outside
 // back to the Earth ("home").
 export function createFinale({ scene, camera, ship, sound, earthPictures }) {
   const element = document.querySelector('#intro');
-  const subtitle = document.querySelector('#subtitle');
+  const subtitle = element.querySelector('.subtitle');
   const outside = createOutside(scene, ship.materials, earthPictures);
   outside.group.visible = false;
   const hall = ship.rooms[HALL];

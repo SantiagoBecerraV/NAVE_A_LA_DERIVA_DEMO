@@ -1,5 +1,5 @@
 import { createSolarSystem } from './solarSystem.js';
-import { ADRIFT, COVER, DURATION, EVENTS, getMoment, LINES, SETUP } from './storyTimeline.js';
+import { ADRIFT, COVER, DURATION, EVENTS, getMoment, SETUP } from './storyTimeline.js';
 
 const GLIDE = 2.6; // seconds that the camera takes to go from one screen to the next one
 const VIEWS = { cover: COVER, setup: SETUP };
@@ -10,11 +10,12 @@ export function createStart({ sound, earthPictures, isStill }) {
   const space = createSolarSystem(earthPictures);
   const screens = { cover: document.querySelector('#cover'), setup: document.querySelector('#setup') };
   const story = document.querySelector('#story');
-  const text = document.querySelector('#story-text');
+  const subtitle = story.querySelector('.subtitle');
   let hasStory = true;
   let hasBegun = false;
   let isDone = false;
   let time = 0; // of the story
+  let clock = 0; // of the space. It has short steps, so nothing jumps after a slow frame.
   let from = COVER;
   let to = COVER;
   let glide = 1; // from 0 to 1, between the two views
@@ -25,16 +26,14 @@ export function createStart({ sound, earthPictures, isStill }) {
   }
 
   function showStory() {
-    const { camera, shake, dark, lines, ...ship } = getMoment(time, isStill());
+    const { camera, shake, dark, line, ...ship } = getMoment(time, isStill());
     // Waves of different speeds look like a random shake.
     const push = [Math.sin(time * 47), Math.sin(time * 61), Math.sin(time * 53)].map((wave) => wave * 0.025 * shake);
     space.look(camera.map((value, i) => value + push[i % 3]));
     space.setShip(ship);
     story.style.setProperty('--dark', dark);
-    // One sentence more each time, so nothing is read twice.
-    for (const line of LINES.slice(text.children.length, lines)) {
-      text.append(Object.assign(document.createElement('p'), { textContent: line.text }));
-    }
+    // Only when it changes, or a screen reader would say it in every frame.
+    if (subtitle.textContent !== line) subtitle.textContent = line;
   }
 
   function finish() {
@@ -96,16 +95,17 @@ export function createStart({ sound, earthPictures, isStill }) {
       }
       showStory();
     },
-    // Draws one image. "now" is the time in seconds.
-    draw(renderer, now, seconds) {
+    // Draws one image. "seconds" is the time since the last one.
+    draw(renderer, seconds) {
+      clock += seconds;
       if (!hasBegun) {
         glide = Math.min(1, glide + seconds / GLIDE);
-        const drift = isStill() ? 0 : now;
+        const drift = isStill() ? 0 : clock;
         const [x, y, ...others] = getView();
         space.look([x + Math.sin(drift * 0.11) * 0.7, y + Math.sin(drift * 0.17) * 0.4, ...others]);
         space.setShip({ ...ADRIFT, angles: [0.5 + drift * 0.05, 0.9 + drift * 0.03, 0.5 + Math.sin(drift * 0.1) * 0.3], push: 0 });
       }
-      if (!isStill()) space.animate(now);
+      if (!isStill()) space.animate(clock);
       renderer.render(space.scene, space.camera);
     },
   };

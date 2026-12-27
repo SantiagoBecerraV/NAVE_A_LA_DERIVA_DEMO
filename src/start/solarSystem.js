@@ -9,7 +9,9 @@ import { NOISE, noise } from '../world/sunlight.js';
 // The space of the first screens and of the story: the sun is at the origin and the planets around it.
 // The sizes and the distances are not real, or the planets would be too small to see.
 const SKY = [4096, 2048]; // pixels
-const STARS = 5200;
+const STARS = 16000;
+const BRIGHT_STARS = 34; // the ones with rays, like in the photos of a telescope
+const GALAXY = new THREE.Vector3(0.34, 0.9, 0.28).normalize(); // our galaxy is a band around the sky, and this is its pole
 const SUN_SIZE = 5.4;
 const EARTH_MODEL = 60; // the radius of the model of the Earth, with its moon
 
@@ -20,7 +22,7 @@ const PLANETS = [
   { name: 'venus', orbit: 19, angle: 342, size: 1.35, colors: ['#a8672c', '#d9a457', '#f5dca6'], air: '#f2b45f', bands: 3 },
   { name: 'earth', orbit: 28, angle: 355, size: 1.6 },
   { name: 'mars', orbit: 37, angle: 45, size: 1.15, colors: ['#5c2414', '#b04f28', '#e09a62'], air: '#d9784a' },
-  { name: 'jupiter', orbit: 55, angle: 311, size: 5.6, colors: ['#8d5334', '#d2a37a', '#f6e6cf'], air: '#d9a878', bands: 11 },
+  { name: 'jupiter', orbit: 55, angle: 311, size: 5.6, colors: ['#8d5334', '#d2a37a', '#f6e6cf'], air: '#d9a878', bands: 11, spot: [-0.5, 0.18, 0.84] },
   { name: 'saturn', orbit: 76, angle: 60, size: 5.4, colors: ['#a07a4c', '#d8b683', '#f7e7c4'], air: '#e8c48c', bands: 8, ring: [1.35, 2.35] },
   { name: 'uranus', orbit: 97, angle: 276, size: 3, colors: ['#4fa6b4', '#86d3d8', '#c4f1ee'], air: '#8fe6ea', bands: 3 },
   { name: 'neptune', orbit: 116, angle: 246, size: 3, colors: ['#1d3fa8', '#3f73e0', '#8db8ff'], air: '#5b8cff', bands: 4 },
@@ -66,17 +68,38 @@ const SKY_SHADER = `
     float bend = getClouds(way * 2.3 + 3.0);
     float big = getClouds(way * 2.0 + bend * 1.9);
     float small = getClouds(way * 5.5 + big * 2.4 + 9.0);
-    float side = dot(way, normalize(vec3(0.34, 0.9, 0.28))) + (bend - 0.5) * 0.5;
+    float side = dot(way, vec3(${GALAXY.toArray().join(', ')})) + (bend - 0.5) * 0.5;
     float band = exp(-side * side * 9.0);
-    float cloud = smoothstep(0.36, 0.86, big * 0.62 + small * 0.46) * (0.22 + 0.95 * band);
+    float cloud = smoothstep(0.34, 0.84, big * 0.62 + small * 0.46) * (0.2 + 1.05 * band);
+    // Thin threads of gas, brighter than the clouds
+    float thread = 1.0 - abs(getClouds(way * 4.2 + bend * 2.6 + 14.0) * 2.0 - 0.96);
+    cloud += pow(max(thread, 0.0), 9.0) * (0.12 + band * 0.5);
     vec3 color = mix(vec3(0.05, 0.13, 0.42), vec3(0.36, 0.12, 0.52), smoothstep(0.36, 0.6, bend));
     color = mix(color, vec3(0.72, 0.24, 0.44), smoothstep(0.5, 0.72, small) * band * 0.75);
     color = mix(color, vec3(0.06, 0.38, 0.5), smoothstep(0.52, 0.7, getClouds(way * 1.7 + 20.0)) * 0.7);
     float dust = smoothstep(0.46, 0.66, getClouds(way * 6.0 + small * 1.5 + 31.0)) * band;
-    vec3 result = vec3(0.006, 0.009, 0.026) + color * cloud * (1.0 - dust * 0.75) * 0.62;
+    vec3 result = vec3(0.006, 0.009, 0.026) + color * cloud * (1.0 - dust * 0.85) * 0.46;
     // A little noise hides the steps between two very dark colors.
     float grain = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     gl_FragColor = vec4(result + grain / 1500.0, 1.0);
+  }`;
+
+// The painted sky is soft from near. This adds the small details for each pixel of the screen.
+const SKY_DETAIL_SHADER = `
+  uniform sampler2D map;
+  varying vec2 vUv;
+  varying vec3 vPlace;
+  ${NOISE}
+  void main() {
+    vec3 way = normalize(vPlace);
+    vec3 color = texture2D(map, vUv).rgb;
+    float cloud = smoothstep(0.01, 0.16, color.r + color.g + color.b);
+    float bend = getClouds(way * 9.0);
+    float small = getClouds(way * 24.0 + bend * 5.0);
+    float thread = pow(max(1.0 - abs(getClouds(way * 15.0 + bend * 4.0 + 40.0) * 2.0 - 0.96), 0.0), 10.0);
+    color *= 1.0 + cloud * ((small - 0.48) * 1.7 + thread * 0.55);
+    gl_FragColor = vec4(color, 1.0);
+    #include <colorspace_fragment>
   }`;
 
 const PLANET_SHADER = `
@@ -90,17 +113,32 @@ const PLANET_SHADER = `
   varying vec3 vWorld;
   varying vec3 vMiddle;
   uniform vec3 pole;
+  uniform vec3 spot;
   ${LIGHT}
   ${NOISE}
   void main() {
     vec3 place = normalize(vPlace);
     float value = getClouds(place * 3.1 + getNoise(place * 2.0) * 1.6 + 5.0);
+    float detail = getClouds(place * 16.0 + value * 3.0) - 0.48;
+    // The storm of Jupiter: 0 in its middle and 1 at its edge
+    float storm = 9.0;
+    if (dot(place, spot) > 0.0) {
+      vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), spot));
+      storm = length(vec2(dot(place, east) / 0.27, dot(place, cross(spot, east)) / 0.13));
+    }
     if (bands > 0.0) {
       float wave = getClouds(place * vec3(3.0, 8.0, 3.0) + 2.0) - 0.5;
-      value = getNoise(vec3(1.5, place.y * bands + wave * 1.5, 4.5)) * 0.72 + getClouds(place * vec3(2.5, bands * 2.2, 2.5) + wave) * 0.28;
+      float curl = getClouds(place * vec3(9.0, 22.0, 9.0) + wave * 4.0) - 0.48;
+      float across = place.y * bands + wave * 1.5 + curl * 0.45 + sign(place.y - spot.y) * exp(-storm * storm * 0.5) * 0.8;
+      value = -0.07 + getNoise(vec3(1.5, across, 4.5)) * 0.78 + getClouds(vec3(place.x * 4.0, across * 3.0, place.z * 4.0) + curl * 2.0) * 0.28;
+      detail = (getClouds(vec3(place.x * 7.0, across * 11.0, place.z * 7.0) + curl * 3.0) - 0.48) * 0.8;
     }
     vec3 color = mix(colors[0], colors[1], smoothstep(0.2, 0.5, value));
     color = mix(color, colors[2], smoothstep(0.48, 0.78, value));
+    vec3 red = mix(vec3(0.3, 0.05, 0.02), vec3(0.62, 0.24, 0.11), getClouds(vec3(storm * 7.0 + detail * 3.0, value * 4.0, 1.0)));
+    color = mix(color, colors[2], 0.45 * smoothstep(1.7, 1.15, storm + detail));
+    color = mix(color, red, 0.9 * smoothstep(1.05, 0.75, storm + detail * 0.4));
+    color *= 1.0 + detail * 0.75;
 
     vec3 normal = normalize(vNormal);
     vec3 sun = getSun(vMiddle);
@@ -114,6 +152,7 @@ const PLANET_SHADER = `
       if (far > 0.0) light *= 1.0 - 0.72 * smoothstep(ring.x, ring.x + 0.08, distance) * (1.0 - smoothstep(ring.y - 0.1, ring.y, distance));
     }
     float edge = pow(1.0 - max(dot(normal, normalize(cameraPosition - vWorld)), 0.0), 3.0);
+    light *= mix(0.62, 1.0, sqrt(max(dot(normal, normalize(cameraPosition - vWorld)), 0.0))); // the edge of a ball is darker
     vec3 result = color * (light + 0.012) + air * edge * smoothstep(-0.25, 0.6, day) * 0.75;
     gl_FragColor = vec4(result, 1.0);
     #include <colorspace_fragment>
@@ -154,7 +193,9 @@ const SUN_SHADER = `
     vec3 place = normalize(vPlace);
     float heat = getClouds(place * 5.0 + vec3(0.0, time * 0.04, 0.0) + getClouds(place * 9.0 - time * 0.03));
     float middle = max(dot(normalize(vNormal), normalize(cameraPosition - vWorld)), 0.0);
-    vec3 color = mix(vec3(1.0, 0.2, 0.01), vec3(1.0, 0.72, 0.28), smoothstep(0.3, 0.75, heat) * 0.75 + middle * middle * 0.4);
+    float grain = getClouds(place * 26.0 + heat * 4.0 + vec3(time * 0.05, 0.0, 0.0));
+    vec3 color = mix(vec3(1.0, 0.26, 0.02), vec3(1.0, 0.8, 0.42), pow(middle, 0.7) * 0.7 + (heat - 0.48) * 0.9 + (grain - 0.48) * 0.7);
+    color *= 1.0 - 0.55 * smoothstep(0.66, 0.76, getClouds(place * 3.4 + 11.0)); // colder spots
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -191,41 +232,59 @@ function createStars() {
   const sizes = [];
   const color = new THREE.Color();
   for (let i = 0; i < STARS; i++) {
-    const place = new THREE.Vector3().randomDirection().multiplyScalar(850);
-    positions.push(...place);
-    const big = Math.random() ** 9; // almost all of them are small
-    color.setHSL(Math.random() > 0.75 ? 0.07 : 0.6, 0.65, 0.72 + big * 0.2).multiplyScalar(0.35 + Math.random() * 0.5 + big);
+    const place = new THREE.Vector3().randomDirection();
+    // Half of them are close to the band of the galaxy.
+    if (i % 2) place.addScaledVector(GALAXY, -0.75 * place.dot(GALAXY));
+    positions.push(...place.setLength(850));
+    const isBright = i < BRIGHT_STARS;
+    const big = isBright ? 1 : Math.random() ** 9; // almost all of them are small
+    color.setHSL(Math.random() > 0.75 ? 0.07 : 0.6, 0.65, 0.72 + big * 0.2).multiplyScalar(0.12 + Math.random() ** 2 * 0.7 + big);
     colors.push(color.r, color.g, color.b);
-    sizes.push(1.5 + big * 4.5);
+    sizes.push(isBright ? 24 + Math.random() ** 2 * 40 : 1.3 + big * 3);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
-  return new THREE.Points(
+  const scale = { value: 1 };
+  const stars = new THREE.Points(
     geometry,
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexColors: true,
+      uniforms: { scale },
       vertexShader: `
+        uniform float scale;
         attribute float size;
         varying vec3 vColor;
+        varying float vSize;
         void main() {
           vColor = color;
-          gl_PointSize = size;
+          vSize = size;
+          gl_PointSize = size * scale;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
         varying vec3 vColor;
+        varying float vSize;
         void main() {
-          float light = 1.0 - smoothstep(0.15, 0.5, length(gl_PointCoord - 0.5));
+          vec2 place = abs(gl_PointCoord - 0.5) * 2.0;
+          float far = length(place);
+          float light = 1.0 - smoothstep(0.3, 1.0, far);
+          if (vSize > 10.0) {
+            float rays = exp(-place.x * 26.0 - place.y * 5.0) + exp(-place.y * 26.0 - place.x * 5.0);
+            light = (exp(-far * 16.0) * 1.5 + exp(-far * 5.0) * 0.14 + rays * 0.55) * (1.0 - smoothstep(0.6, 1.0, far));
+          }
           gl_FragColor = vec4(vColor * light, 1.0);
           #include <colorspace_fragment>
         }`,
     }),
   );
+  // The same size in every screen
+  stars.onBeforeRender = (renderer) => (scale.value = renderer.domElement.height / 800);
+  return stars;
 }
 
 function createOrbit(radius) {
@@ -235,7 +294,7 @@ function createOrbit(radius) {
 }
 
 // Returns the group that turns, without the place of the planet.
-function createPlanet({ size, colors, air, bands = 0, ring }) {
+function createPlanet({ size, colors, air, bands = 0, ring, spot = [0, 0, 0] }) {
   const group = new THREE.Group();
   const lean = new THREE.Euler(0.42, 0, 0.24);
   const pole = new THREE.Vector3(0, 1, 0).applyEuler(lean);
@@ -247,6 +306,7 @@ function createPlanet({ size, colors, air, bands = 0, ring }) {
     ring: { value: new THREE.Vector2(...(ring ?? [0, 0])) },
     size: { value: size },
     pole: { value: pole },
+    spot: { value: new THREE.Vector3(...spot).normalize() },
   };
   const ball = new THREE.Mesh(new THREE.SphereGeometry(size, 96, 64), new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: PLANET_SHADER }));
   group.add(ball);
@@ -266,7 +326,7 @@ export function createSolarSystem(earthPictures) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.02, 2000);
   const picture = createPicture(SKY, SKY_SHADER, { noise });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), new THREE.MeshBasicMaterial({ map: picture.texture, side: THREE.BackSide, toneMapped: false }));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), new THREE.ShaderMaterial({ uniforms: { noise, map: { value: picture.texture } }, side: THREE.BackSide, vertexShader: VERTEX, fragmentShader: SKY_DETAIL_SHADER }));
   picture.texture.colorSpace = THREE.SRGBColorSpace;
   const stars = createStars();
   scene.add(sky, stars);

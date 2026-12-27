@@ -300,26 +300,44 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   backdrop-filter: blur(14px);
 }
 
-#cover button,
-#setup button,
 #the-end button {
   border-bottom-color: #4b83c9;
   background: var(--ice);
   color: var(--night);
 }
 
-:is(#cover, #setup, #the-end) button:hover:enabled {
+#the-end button:hover:enabled {
   background: #e2f6ff;
 }
 
-:is(#cover, #setup) button.quiet {
-  border: 1px solid rgb(150 175 255 / 45%);
-  background: rgb(7 10 32 / 55%);
-  color: var(--star);
+/* Glass with the colors of the clouds of gas that are behind it */
+:is(#cover, #setup) button {
+  padding: 0.85rem 2.3rem;
+  border: 1px solid rgb(205 218 255 / 60%);
+  border-radius: 99px;
+  background: linear-gradient(100deg, rgb(122 74 224 / 88%), rgb(48 104 220 / 88%));
+  box-shadow: 0 0 2rem rgb(104 110 255 / 45%), inset 0 1px 0 rgb(255 255 255 / 35%);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  transition: box-shadow 0.2s, filter 0.2s;
 }
 
-:is(#cover, #setup) button.quiet:hover {
-  background: rgb(70 90 170 / 60%);
+:is(#cover, #setup) button:hover:enabled {
+  box-shadow: 0 0 3.2rem rgb(124 134 255 / 80%), inset 0 1px 0 rgb(255 255 255 / 50%);
+  filter: brightness(1.18);
+}
+
+:is(#cover, #setup) button:active:enabled {
+  transform: scale(0.98);
+}
+
+:is(#cover, #setup) button.quiet {
+  border-color: rgb(150 175 255 / 40%);
+  background: rgb(7 10 32 / 45%);
+  box-shadow: none;
+  color: var(--star);
 }
 
 :is(#cover, #setup, #the-end) :focus-visible {
@@ -333,14 +351,15 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   flex-direction: column;
   align-items: start;
   justify-content: center;
-  gap: 1.5rem;
   padding: 4vh 7vw;
   color: var(--star);
+  font-size: clamp(4rem, min(12vw, 24vh), 12rem);
 }
 
+/* The size of the sentence comes from the one of the name, so both have the same width. */
 #cover h1 {
   max-width: 5em;
-  font-size: clamp(4rem, min(12vw, 24vh), 12rem);
+  font-size: 1em;
   font-stretch: 75%;
   letter-spacing: -0.01em;
   line-height: 0.84;
@@ -349,21 +368,35 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
 }
 
 #cover p {
-  max-width: 24rem;
-  font-size: 1.35rem;
+  margin-top: 0.75em;
+  font-size: max(1.2rem, 0.153em);
+  font-weight: 300;
   line-height: 1.35;
-  text-shadow: 0 0 1rem var(--night);
+  text-shadow: 0 0 1rem var(--night), 0 0 0.3rem rgb(7 10 32 / 60%);
 }
 
 #cover div {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem;
+  gap: 1rem;
+  margin-top: 2.4rem;
+  font-size: 1rem;
 }
 
 #cover button {
-  padding: 1rem 2.4rem;
-  font-size: 1.35rem;
+  padding: 0.9rem 2.6rem;
+  font-size: 1.45rem;
+}
+
+#cover footer {
+  position: absolute;
+  bottom: 3vh;
+  color: var(--dusk);
+  font-size: 0.95rem;
+}
+
+#cover footer a {
+  color: inherit;
 }
 
 /* The name floats like the ship. */
@@ -571,11 +604,6 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   flex: 1;
 }
 
-#begin {
-  padding-inline: 3rem;
-  font-size: 1.25rem;
-}
-
 #story {
   position: fixed;
   inset: 0;
@@ -599,7 +627,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   }
 
   /* The same part of the screen as in the small ones */
-  #cover h1 {
+  #cover {
     font-size: min(9.2vw, 18vh);
   }
 }
@@ -612,39 +640,6 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   opacity: var(--dark, 0);
   pointer-events: none;
   content: '';
-}
-
-#story-text {
-  position: absolute;
-  bottom: 12vh;
-  left: 5vw;
-  display: grid;
-  gap: 0.8rem;
-  width: min(27rem, 90vw);
-  padding: 1.4rem 1.7rem 1.5rem;
-  font-size: 1.3rem;
-  line-height: 1.4;
-}
-
-#story-text:empty {
-  visibility: hidden;
-}
-
-/* The last sentence is the one that the ship is saying. */
-#story-text p {
-  color: var(--dusk);
-  transition: color 0.8s;
-}
-
-#story-text p:last-child {
-  color: #fff;
-  animation: appear 0.8s;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
 }
 
 /* Opening scene. intro.js changes --eyes and --bands, from 0 to 1. */
@@ -691,23 +686,21 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   transform: translateY(calc((1 - var(--bands)) * 100%));
 }
 
-#subtitle {
+/* What the ship says, in the story, the opening scene and the ending */
+.subtitle {
   position: absolute;
   z-index: 2;
-  bottom: 13.5vh;
+  bottom: 3.7vh;
   left: 50%;
   width: max-content;
-  max-width: min(46rem, 90vw);
-  padding: 0.6rem 1.3rem;
-  border-left: 0.5rem solid var(--orange);
-  border-radius: 5px;
-  background: var(--hull);
-  font-size: 1.35rem;
+  max-width: min(40rem, 64vw);
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 2px #000, 0 0 0.5rem rgb(0 0 0 / 90%), 0 0 1.2rem rgb(0 0 0 / 70%);
+  text-wrap: balance;
   transform: translateX(-50%);
-}
-
-#subtitle:empty {
-  visibility: hidden;
 }
 
 .skip {

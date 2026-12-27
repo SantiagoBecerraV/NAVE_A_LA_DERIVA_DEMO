@@ -46,10 +46,10 @@ const TRACKS = {
     [TO_SATURN - CUT, ...near(EARTH, 4.2, 2.2, 1.1), ...near(EARTH, 0.4, -2.3, 0.1)],
     [TO_SATURN, ...near(SATURN, 24, 9, 4.4), ...near(SATURN, 0, -4.5, 0)],
     [BESIDE - CUT, ...near(SATURN, 21, 8, 3.8), ...near(SATURN, 0, -4, 0)],
-    [BESIDE, ...along(0.4, 2.15, 0.44), ...along(0.39, -0.4, 0.02)],
-    [BEHIND - CUT, ...along(0.425, 1.85, 0.32), ...along(0.4, -0.4, 0.02)],
-    [BEHIND, ...along(0.63, -0.5, 0.75), ...along(0.76, -2.6, -0.4)],
-    [DURATION, ...along(0.645, -0.4, 0.62), ...along(0.76, -2.4, -0.4)],
+    [BESIDE, ...along(0.4, 2.15, 0.44), ...along(0.398, -0.4, -0.08)],
+    [BEHIND - CUT, ...along(0.425, 1.85, 0.32), ...along(0.41, -0.4, -0.08)],
+    [BEHIND, ...along(0.63, -0.5, 0.75), ...along(0.76, -1.1, -1.3)],
+    [DURATION, ...along(0.645, -0.4, 0.62), ...along(0.76, -0.9, -1.3)],
   ],
   place: [
     [0, ...FROM],
@@ -81,19 +81,23 @@ const TRACKS = {
   dark: [[ACCIDENT + 0.6, 0], [DURATION - 0.3, 1]],
 };
 
-// The id is the name of the audio file in the folder "voice". To change a text, its audio has to be made again.
+// The id is the name of the audio file in the folder "voice", and a line without id is the next sentence of the same
+// audio. To change a text, its audio has to be made again.
 export const LINES = [
-  { id: 'crew', from: 1.4, text: 'Somos trabajadores espaciales. Salimos de la Tierra para hacer una investigación en Saturno.' },
-  { id: 'team', from: 7.9, text: 'El resto del equipo nos espera en la estación.' },
-  { id: 'sleep', from: 12.2, text: 'El viaje es largo. Por eso duermes en una cápsula, mientras yo piloto la nave.' },
-  { id: 'accident', from: 18.4, text: 'Todo iba según el plan. Hasta que hubo un accidente…' },
+  { id: 'crew', from: 1.4, to: 3.45, text: 'Somos trabajadores espaciales.' },
+  { from: 3.5, to: 7.1, text: 'Salimos de la Tierra para hacer una investigación en Saturno.' },
+  { id: 'team', from: 7.9, to: 10.6, text: 'El resto del equipo nos espera en la estación.' },
+  { id: 'sleep', from: 12.2, to: 13.6, text: 'El viaje es largo.' },
+  { from: 13.7, to: 17.3, text: 'Por eso duermes en una cápsula, mientras yo piloto la nave.' },
+  { id: 'accident', from: 18.4, to: 20.1, text: 'Todo iba según el plan.' },
+  { from: 20.7, to: ACCIDENT, text: 'Hasta que hubo un accidente…' },
 ];
 
 // Things that happen once.
 export const EVENTS = [
   { time: 0.1, name: 'engine' },
-  { time: ACCIDENT, name: 'impact' },
-  ...LINES.map(({ id, from }) => ({ time: from, name: 'voice', id })),
+  { time: ACCIDENT, name: 'explosion' },
+  ...LINES.filter(({ id }) => id).map(({ id, from }) => ({ time: from, name: 'voice', id })),
 ];
 
 const SHOTS = [0, TO_SATURN, BESIDE, BEHIND];
@@ -110,6 +114,6 @@ export function getMoment(time, isStill = false) {
     moment.camera = follow(TRACKS.camera, shot === 0 ? 3.4 : shot);
     moment.shake = 0;
   }
-  moment.lines = LINES.filter(({ from }) => time >= from).length;
+  moment.line = LINES.find(({ from, to }) => time >= from && time < to)?.text ?? '';
   return moment;
 }

@@ -29,6 +29,7 @@ import { createShip, HALL } from './world/ship.js';
 const REFILL_SECONDS = 4; // of steam in the airlock
 const SILENCE = { loudness: 0, heat: 0 };
 const EXPOSURE = 1.15;
+const PIXELS_PER_FRAME = 500000; // of the images that go to the graphics card while the cover is on the screen
 
 const canvas = document.querySelector('#scene');
 const menu = document.querySelector('#menu');
@@ -127,17 +128,25 @@ if (reason) showSetup(reason === 'new');
 start.compile(renderer);
 await waitForMaterials(renderer);
 start.paint(renderer);
-start.draw(renderer, performance.now() / 1000, 0);
-await nextFrame();
-await nextFrame();
+// Lets the space move between two parts of the work.
+let lastDraw = performance.now();
+async function moveSpace() {
+  await nextFrame();
+  const now = performance.now();
+  start.draw(renderer, (now - lastDraw) / 1000);
+  lastDraw = now;
+}
+await moveSpace();
+await moveSpace();
 
 // Something for the metal to reflect
 const environment = new THREE.PMREMGenerator(renderer);
 scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.1;
 environment.dispose();
+await moveSpace();
 
-const ship = createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)), sound.play);
+const ship = await createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)), sound.play, moveSpace);
 // Every level but the first one starts in the airlock before it.
 const place = level === 0 ? START_POSITION : { x: 0, z: ship.airlocks[level - 1].middleZ };
 const player = createPlayer(camera, canvas, place, ship.colliders, sound.play);
@@ -214,11 +223,19 @@ async function prepare() {
   finale.showAll();
   await forEachRoom(compileVisible);
   await waitForMaterials(renderer);
-  for (const [i, texture] of getTextures(scene).entries()) {
+  let pixels = 0;
+  for (const texture of getTextures(scene)) {
     renderer.initTexture(texture);
-    if (i % 2) await nextFrame();
+    pixels += texture.image.width * texture.image.height;
+    if (pixels < PIXELS_PER_FRAME) continue;
+    pixels = 0;
+    await nextFrame();
   }
-  await forEachRoom(() => renderer.render(scene, overview));
+  await forEachRoom(() => {
+    renderer.render(scene, overview);
+    // The screen shows the last thing of each frame. Without this, the player would see the room for a moment.
+    start.draw(renderer, 0);
+  });
   finale.group.visible = false;
   enterLevel();
   beginButton.disabled = false;
@@ -610,7 +627,7 @@ renderer.setAnimationLoop((time) => {
   lastTime = time;
   if (!ending.open) update(elapsed);
   if (!start.isDone()) {
-    start.draw(renderer, time / 1000, elapsed);
+    start.draw(renderer, elapsed);
     return;
   }
   if (!reducedMotion.matches) {
