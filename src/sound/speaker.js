@@ -1,8 +1,12 @@
 // The loudspeakers of the ship. Any sound connected to them sounds like an announcement in a big metal corridor.
 
 const ECHO_SECONDS = 1.1;
+// How robotic it sounds: the wave, the metal tube, how broken it is, the lowest and highest notes, the corridor and how loud it is.
+const ALARM = { shake: 0.8, metal: 0.6, broken: 2, lowest: 300, highest: 4500, corridor: 0.4, loudness: 1 };
+// The same robot when the danger is over: softer and closer
+export const CALM = { shake: 0.42, metal: 0.38, broken: 1.2, lowest: 190, highest: 7000, corridor: 0.22, loudness: 1.5 };
 
-export function createSpeaker(context, output) {
+export function createSpeaker(context, output, { shake, metal, broken, lowest, highest, corridor, loudness } = ALARM) {
   function createGain(value) {
     const gain = context.createGain();
     gain.gain.value = value;
@@ -29,32 +33,32 @@ export function createSpeaker(context, output) {
   wave.frequency.value = 55;
   wave.connect(shaken.gain);
   wave.start();
-  connect(input, shaken, createGain(0.8), robot);
+  connect(input, shaken, createGain(shake), robot);
 
   // A copy that comes back every 9 milliseconds sounds like a metal tube.
   const tube = context.createDelay();
   tube.delayTime.value = 0.009;
   const tubeAgain = createGain(0.5);
-  connect(input, tube, createGain(0.6), robot);
+  connect(input, tube, createGain(metal), robot);
   connect(tube, tubeAgain, tube);
 
   // 2. Old loudspeaker: no low notes, no high notes and a bit broken.
-  const broken = context.createWaveShaper();
-  broken.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2) * 0.6);
+  const shaper = context.createWaveShaper();
+  shaper.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * broken) * 0.6);
   const loudspeaker = connect(
     robot,
-    createFilter('highpass', 300),
-    createFilter('highpass', 300),
+    createFilter('highpass', lowest),
+    createFilter('highpass', lowest),
     createFilter('peaking', 1900, 6),
-    broken,
-    createFilter('lowpass', 4500),
+    shaper,
+    createFilter('lowpass', highest),
   );
 
   // 3. Corridor: a little of the voice arrives directly and the rest bounces on the walls.
-  connect(loudspeaker, createGain(0.7), output);
-  const corridor = context.createConvolver();
-  corridor.buffer = createCorridorEcho(context);
-  connect(loudspeaker, corridor, createGain(0.4), output);
+  connect(loudspeaker, createGain(0.7 * loudness), output);
+  const walls = context.createConvolver();
+  walls.buffer = createCorridorEcho(context);
+  connect(loudspeaker, walls, createGain(corridor * loudness), output);
 
   return input;
 }

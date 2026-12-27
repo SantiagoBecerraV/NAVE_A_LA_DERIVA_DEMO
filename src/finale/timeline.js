@@ -44,11 +44,12 @@ const docking = {
     bands: [[30.4, 1], [31.5, 0]],
     door: [[OPEN, 0], [OPEN + 1.4, 1], [29.2, 1], [30.4, 0]],
   },
+  // The id is the name of the audio file in the folder "voice", like in the opening scene.
   lines: [
-    { from: 1.2, to: 5.6, text: 'Estación a la vista. Apagando los motores.' },
-    { from: 9, to: 13, text: 'Acercándose a la puerta de acople.' },
-    { from: 18.6, to: 21, text: 'Acople completo.' },
-    { from: 27, to: 30.6, text: 'Llegaste a la estación.' },
+    { id: 'sighted', from: 1.2, to: 5.6, text: 'Estación a la vista. Apagando los motores.' },
+    { id: 'approaching', from: 9, to: 13, text: 'Acercándose a la puerta de acople.' },
+    { id: 'docked', from: 18.8, to: 21.2, text: 'Acople completo.' },
+    { id: 'arrived', from: 27, to: 30.6, text: 'Llegaste a la estación.' },
   ],
   events: [
     { time: 0.1, sound: 'approach' },
@@ -104,9 +105,9 @@ const home = {
     bands: [[26, 1], [27.5, 0]],
   },
   lines: [
-    { from: 1, to: 5, text: 'Lanzadera en camino. Destino: la Tierra.' },
-    { from: 13.4, to: 17.6, text: 'La Tierra a la vista.' },
-    { from: 21.6, to: 25.8, text: 'Ya estás en casa.' },
+    { id: 'leaving', from: 1, to: 5, text: 'Lanzadera en camino. Destino: la Tierra.' },
+    { id: 'earthSeen', from: 14.8, to: 18.4, text: 'La Tierra a la vista.' },
+    { id: 'home', from: 21.6, to: 25.8, text: 'Ya estás en casa.' },
   ],
   events: [
     { time: 1.3, sound: 'undock' },

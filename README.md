@@ -45,12 +45,12 @@ npm run build
 
 ## Audios de ElevenLabs
 
-Las cinco frases de la escena inicial se crearon con [ElevenLabs](https://elevenlabs.io) (elevenlabs.io), con el modelo `eleven_v4` y la voz "LUISA - PRESENTADORA NOTICIAS", y están guardadas en `src/sound/voice`. El juego no se conecta a ElevenLabs ni usa claves.
+Las cinco frases de la escena inicial y las siete del final se crearon con [ElevenLabs](https://elevenlabs.io) (elevenlabs.io), con el modelo `eleven_v4` y la voz "LUISA - PRESENTADORA NOTICIAS", y están guardadas en `src/sound/voice`. El juego no se conecta a ElevenLabs ni usa claves.
 
 Los pasos (`src/sound/steps.wav`) también son de ElevenLabs, con el modelo `eleven_text_to_sound_v3`. Son ocho pisadas recortadas de una misma toma.
 
 Con ese mismo modelo se grabaron los ocho sonidos de metal de la bodega de carga (`src/sound/cargo`): motor, cadena, cabrestante, golpes y crujidos. También los cinco del final (`src/sound/flight`): motores, propulsores, acople, botón y máquinas. `src/sound/recordings.js` los mezcla.
 
-El sonido de robot, de altavoz y de pasillo se hace con código en `src/sound/speaker.js`.
+El sonido de robot, de altavoz y de pasillo se hace con código en `src/sound/speaker.js`. Tiene dos versiones: `ALARM` para la emergencia del inicio y `CALM`, más suave, para el final.
 
 Los audios se crearon con el plan gratis: no permite uso comercial y pide mencionar a ElevenLabs en el título al publicarlos.

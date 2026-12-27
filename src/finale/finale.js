@@ -54,6 +54,7 @@ export function createFinale({ scene, camera, ship, sound }) {
   }
 
   function finish() {
+    sound.stopVoice();
     time = SCENES[name].duration;
     show(getMoment(SCENES[name], time));
     name = null;
@@ -79,12 +80,14 @@ export function createFinale({ scene, camera, ship, sound }) {
     update(seconds) {
       const before = time;
       time += seconds;
-      const { duration, events } = SCENES[name];
+      const { duration, events, lines } = SCENES[name];
       if (time >= duration) {
         finish();
         return true;
       }
-      for (const event of events) if (event.time > before && event.time <= time) sound.play(event.sound);
+      const isNow = (moment) => moment > before && moment <= time;
+      for (const event of events) if (isNow(event.time)) sound.play(event.sound);
+      for (const line of lines) if (isNow(line.from)) sound.say(line.id, true);
       return show(getMoment(SCENES[name], time));
     },
   };

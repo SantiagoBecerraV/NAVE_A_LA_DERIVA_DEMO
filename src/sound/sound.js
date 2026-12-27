@@ -3,7 +3,7 @@ import { createFootsteps } from './footsteps.js';
 import { createGameSounds, createHum } from './gameSounds.js';
 import { createIntroSounds } from './introSounds.js';
 import { createRecordings } from './recordings.js';
-import { createEcho, createSpeaker } from './speaker.js';
+import { CALM, createEcho, createSpeaker } from './speaker.js';
 import { createTools } from './tools.js';
 
 const audioFiles = import.meta.glob(['./voice/*.mp3', './cargo/*.mp3', './flight/*.mp3', './steps.wav'], { eager: true, query: '?url', import: 'default' });
@@ -13,6 +13,7 @@ export function createSound() {
   let output = null;
   let introOutput = null; // the opening scene has its own volume, to turn it off at its end
   let speaker = null;
+  let calmSpeaker = null; // for the end of the story
   let introSounds = {};
   let gameSounds = {};
   let setReactor = null;
@@ -66,6 +67,7 @@ export function createSound() {
       // With the long echo of the other sounds, there is a hiss behind each step.
       gameSounds.step = createFootsteps(context, createEcho(context, output, { seconds: 0.4, highest: 1800 }), () => clips.steps);
       setReactor = createHum(context, output, tools);
+      calmSpeaker = createSpeaker(context, output, CALM);
     },
     playIntro(name) {
       // The hit cuts the last word.
@@ -81,12 +83,13 @@ export function createSound() {
       if (output) output.gain.value = value;
     },
     // If a file did not load, the text is on the screen anyway.
-    say(id) {
+    say(id, isCalm = false) {
       if (!clips[id]) return;
       voice = context.createBufferSource();
       voice.buffer = clips[id];
-      voice.connect(speaker);
+      voice.connect(isCalm ? calmSpeaker : speaker);
       voice.start();
     },
+    stopVoice: () => voice?.stop(),
   };
 }
