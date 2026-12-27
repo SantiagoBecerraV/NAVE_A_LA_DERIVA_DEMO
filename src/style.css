@@ -45,8 +45,9 @@ dd {
   margin: 0;
 }
 
+/* Fixed, so its size never makes the page wider than the screen of a phone. */
 #scene {
-  display: block;
+  position: fixed;
   background: var(--night);
   opacity: 0;
   transition: opacity 0.7s;
