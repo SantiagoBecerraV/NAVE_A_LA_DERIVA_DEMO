@@ -10,6 +10,7 @@ import { createReactor, REACTOR_LENGTH } from './reactor.js';
 import { createRoom, ROOM_END } from './room.js';
 import { createSpace } from './space.js';
 import { WORKSHOP_LENGTH } from './route.js';
+import { createWalls } from './wallTextures.js';
 import { createWorkshop } from './workshop.js';
 
 // Where the player sees the planet from each room: from the left window, through the dome of the reactor and through
@@ -47,11 +48,13 @@ export function createShip(scene, titles, play) {
   const airlocks = [ROOM_END, reactorEnd, workshopEnd, cargoEnd].map((z, i) =>
     createAirlock(scene, colliders, builder.materials, z, HALLWAYS[i], space, play),
   );
+  // Each level has walls of a different material.
+  const [quiet, welded, ribbed, triangles] = createWalls().map((walls) => ({ ...builder.materials, ...walls }));
   const rooms = [
-    createRoom(scene, colliders, builder.materials, titles[0], space, play),
-    createReactor(scene, colliders, builder.materials, reactorStart, titles[1], play),
-    createWorkshop(scene, colliders, builder.materials, workshopStart, titles[2], play),
-    createCargo(scene, colliders, builder.materials, cargoStart, titles[3], play),
+    createRoom(scene, colliders, quiet, titles[0], space, play),
+    createReactor(scene, colliders, welded, reactorStart, titles[1], play),
+    createWorkshop(scene, colliders, ribbed, workshopStart, titles[2], play),
+    createCargo(scene, colliders, triangles, cargoStart, titles[3], play),
     createBridge(scene, colliders, builder.materials, bridgeStart, titles[4], space, play),
     createHall(scene, colliders, builder.materials, bridgeStart - HALL_DISTANCE, play),
   ];

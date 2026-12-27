@@ -1,6 +1,6 @@
 import { FONT, makeTexture } from './textures.js';
 
-// Drawings of real materials for the bridge and the station: metal panels, cloth, wood and instruments.
+// Drawings of real materials: metal panels, cloth, wood and instruments.
 
 // Always the same "random" numbers, so the ship looks the same in every game.
 export function createRandom(seed) {
