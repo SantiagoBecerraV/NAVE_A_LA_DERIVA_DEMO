@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { addBeam } from './shaft.js';
 import { createSunMaterial } from './sunlight.js';
-import { createPlatesTexture, createSolarTexture, createWindowsTexture } from './textures.js';
+import { createPlatesTexture } from './rocketSkin.js';
+import { createSolarTexture, createWindowsTexture } from './textures.js';
 
 // The space station. The middle is at the origin, in meters, and the door for the ships looks to +z.
 export const PORT_Z = 19; // where a ship stops
@@ -16,10 +17,10 @@ export function createStationMaterials() {
   const plates = createPlatesTexture();
   const windows = createWindowsTexture();
   return {
-    white: createSunMaterial({ color: 0xe6eaec, map: plates, repeat: [3, 5] }),
-    wheel: createSunMaterial({ color: 0xdfe5e8, map: plates, glow: windows, repeat: [34, 1] }),
-    house: createSunMaterial({ color: 0xc9d3d8, map: plates, glow: windows, repeat: [1, 1] }),
-    gold: createSunMaterial({ color: GOLD }),
+    white: createSunMaterial({ color: 0xe6eaec, map: plates, repeat: [3, 5], bump: 0.05, shine: 0.35 }),
+    wheel: createSunMaterial({ color: 0xdfe5e8, map: plates, glow: windows, repeat: [34, 1], shine: 0.35 }),
+    house: createSunMaterial({ color: 0xc9d3d8, map: plates, glow: windows, repeat: [1, 1], shine: 0.35 }),
+    gold: createSunMaterial({ color: GOLD, shine: 0.7 }),
     dark: createSunMaterial({ color: 0x46545d }),
     solar: createSunMaterial({ map: createSolarTexture(), repeat: [3, 6] }),
     red: new THREE.MeshBasicMaterial({ color: 0xff4a3c }),

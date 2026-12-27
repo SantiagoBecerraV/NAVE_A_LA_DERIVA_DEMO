@@ -31,7 +31,7 @@ export function createMapTable(builder, group) {
   // Foot, body with panels, and a wide edge of brass
   pipe(0.95, 0.1, materials.brass, [0, 0.05, z]);
   add(new THREE.CylinderGeometry(0.62, 0.86, 0.72, 48), materials.navy, [0, 0.44, z]);
-  add(new THREE.CylinderGeometry(radius - 0.06, 0.66, 0.16, 64), materials.quilt, [0, 0.8, z]);
+  add(new THREE.CylinderGeometry(radius - 0.06, 0.66, 0.16, 64), materials.enamel, [0, 0.8, z]);
   for (let i = 0; i < 12; i++) {
     const angle = (i / 12) * Math.PI * 2;
     box([0.05, 0.74, 0.12], materials.brass, [Math.sin(angle) * 0.79, 0.44, z + Math.cos(angle) * 0.79], [-0.32, angle, 0, 'YXZ']);
@@ -42,8 +42,9 @@ export function createMapTable(builder, group) {
   edge.castShadow = false;
   for (let i = 0; i < 20; i++) {
     const angle = (i / 20) * Math.PI * 2;
-    const button = new THREE.CylinderGeometry(0.022, 0.026, 0.03, 12);
-    add(button, i % 5 === 0 ? materials.orange : materials.enamel, [Math.sin(angle) * (radius - 0.095), TOP + 0.012, z + Math.cos(angle) * (radius - 0.095)]);
+    const place = [Math.sin(angle) * (radius - 0.095), TOP + 0.005, z + Math.cos(angle) * (radius - 0.095)];
+    box([0.075, 0.012, 0.045], materials.rubber, place, [0, angle, 0]);
+    if (i % 5 === 0) box([0.05, 0.016, 0.008], materials.orange, place, [0, angle, 0]);
   }
   const glass = new THREE.MeshBasicMaterial({ map: createTableTexture(), color: 0x263238 });
   add(new THREE.CircleGeometry(radius - 0.17, 80), glass, [0, TOP - 0.004, z], [-HALF_TURN, 0, 0]);
@@ -74,7 +75,7 @@ export function createMapTable(builder, group) {
 
   // The ship, in the middle
   const shipLight = createRocketHologram(0x8fe0ff);
-  const ship = createRocket(builder, shipLight, 36);
+  const ship = createRocket(builder, shipLight, { sides: 36, isSimple: true });
   const shipPlace = addPart(map);
   shipPlace.position.y = SHIP_HEIGHT;
   ship.group.scale.setScalar(0.115);

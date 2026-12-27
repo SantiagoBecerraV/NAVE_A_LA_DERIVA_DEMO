@@ -43,6 +43,8 @@ const ANGLES = [-1.07, 1.07, 0];
 const getPlace = (angle, distance) => ({ x: Math.sin(angle) * distance, z: PILOT_Z - Math.cos(angle) * distance });
 export const DESK_WIDTH = 2.5;
 export const DESKS = ANGLES.map((angle) => ({ ...getPlace(angle, 2.6), turn: -angle }));
+// The narrow pieces between two desks
+export const CORNERS = [-0.535, 0.535].map((angle) => ({ ...getPlace(angle, 2.78), turn: -angle }));
 export const TERMINALS = ANGLES.map((angle) => getPlace(angle, 2.25));
 export const DESK_WALLS = DESKS.map(({ x, z, turn }) => {
   const [sideX, sideZ] = [(Math.cos(turn) * DESK_WIDTH) / 2, (-Math.sin(turn) * DESK_WIDTH) / 2];

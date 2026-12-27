@@ -7,9 +7,8 @@ import {
   createHazardTexture,
   createHullTexture,
   createLabelTexture,
-  createQuiltTexture,
-  createWoodTexture,
 } from './textures.js';
+import { createClothTexture, createPanelsTexture, createWoodTexture } from './surfaces.js';
 
 export const COLORS = {
   red: 0xff3b30,
@@ -24,12 +23,14 @@ function createMaterials() {
   const floor = createFloorTexture();
   const hazard = createHazardTexture();
   hazard.repeat.set(4, 4);
-  const quilt = createQuiltTexture();
-  quilt.repeat.set(0.7, 0.7);
+  const panels = createPanelsTexture();
+  panels.repeat.set(0.5, 0.5);
+  const threads = createClothTexture();
+  threads.repeat.set(6, 6);
   const deck = createDeckTexture();
   deck.repeat.set(0.55, 0.32);
   const wood = createWoodTexture();
-  wood.repeat.set(0.5, 0.5);
+  wood.repeat.set(0.25, 0.5);
   const metal = (color, options) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.45, ...options });
 
   return {
@@ -45,11 +46,16 @@ function createMaterials() {
     cloth: metal(0x35606b, { metalness: 0, roughness: 0.95 }),
     hazard: metal(0xffffff, { map: hazard, metalness: 0.1 }),
     // The elegant ones, for the bridge and the station
-    quilt: metal(0xd8c7a4, { map: quilt, bumpMap: quilt, bumpScale: 3, metalness: 0, roughness: 0.8 }),
+    panels: metal(0xe4e2da, { map: panels, bumpMap: panels, bumpScale: 1.6, metalness: 0.2, roughness: 0.5 }),
+    shell: metal(0x8f9ba1, { roughness: 0.5, metalness: 0.4 }), // sheets of painted metal
+    fabric: metal(0x3d4a57, { map: threads, bumpMap: threads, bumpScale: 0.8, metalness: 0, roughness: 0.95 }),
+    carpet: metal(0x24364c, { map: threads, bumpMap: threads, bumpScale: 0.8, metalness: 0, roughness: 1 }),
+    rail: metal(0xc58a1d, { metalness: 0.2, roughness: 0.45 }), // bars to hold on
+    rubber: metal(0x1a1e20, { metalness: 0, roughness: 0.85 }),
     deck: metal(0x3d5674, { map: deck, bumpMap: deck, bumpScale: 1, metalness: 0.2 }),
-    wood: metal(0xffffff, { map: wood, metalness: 0, roughness: 0.6 }),
+    wood: metal(0xffffff, { map: wood, bumpMap: wood, bumpScale: 0.5, metalness: 0, roughness: 0.5 }),
     navy: metal(0x16293f, { metalness: 0.25, roughness: 0.4 }),
-    brass: metal(0xc08a45, { metalness: 0.8, roughness: 0.3 }),
+    brass: metal(0xb3905c, { metalness: 0.85, roughness: 0.3 }),
     glass: new THREE.MeshStandardMaterial({
       color: 0x9fd4e6,
       transparent: true,
@@ -80,14 +86,31 @@ export function createBuilder(scene, colliders, materials = createMaterials()) {
     add,
 
     // A box with soft edges. Real objects never have perfectly sharp ones.
+    // The edges of a very thin one are not visible, so it stays simple and fast to draw.
     box([width, height, depth], material, position, rotation, parent) {
+      if (Math.min(width, height, depth) < 0.035) return add(new THREE.BoxGeometry(width, height, depth), material, position, rotation, parent);
       const radius = Math.min(0.04, Math.min(width, height, depth) / 4);
       return add(new RoundedBoxGeometry(width, height, depth, 2, radius), material, position, rotation, parent);
     },
 
+    // The same box, but its texture is measured in meters, so it is never stretched.
+    cover([width, height, depth], material, position, rotation, parent, soft = 0.006) {
+      const geometry = new RoundedBoxGeometry(width, height, depth, soft > 0.02 ? 4 : 1, soft);
+      const { position: place, normal, uv } = geometry.attributes;
+      for (let i = 0; i < uv.count; i++) {
+        const [x, y, z] = [place.getX(i), place.getY(i), place.getZ(i)];
+        const [wayX, wayY, wayZ] = [normal.getX(i), normal.getY(i), normal.getZ(i)].map(Math.abs);
+        if (wayZ >= wayX && wayZ >= wayY) uv.setXY(i, x, y);
+        else if (wayX >= wayY) uv.setXY(i, z, y);
+        else uv.setXY(i, x, z);
+      }
+      return add(geometry, material, position, rotation, parent);
+    },
+
     pipe(radius, length, material, position, rotation, parent) {
-      // Big ones need more sides to look round.
-      return add(new THREE.CylinderGeometry(radius, radius, length, radius > 0.4 ? 64 : 20), material, position, rotation, parent);
+      // Big ones need more sides to look round, and small ones need less.
+      const sides = radius > 0.4 ? 64 : radius < 0.015 ? 10 : 20;
+      return add(new THREE.CylinderGeometry(radius, radius, length, sides), material, position, rotation, parent);
     },
 
     // A flat rectangle. Its texture is measured in meters, so it is never stretched.

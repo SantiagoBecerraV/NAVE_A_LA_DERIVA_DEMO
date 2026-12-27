@@ -1,7 +1,8 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { addPlayTime, getScore, loadPlayTime, savePlayTime } from '../src/game/playTime.js';
 import { DOCKED, getMoment, SCENES } from '../src/finale/timeline.js';
-import { HALL_BUTTONS, HALL_START, HALL_WALLS } from '../src/world/hall.js';
+import { HALL_BUTTONS, HALL_DESK, HALL_START, HALL_WALLS } from '../src/world/hall.js';
 import { canUse, movePlayer, RUN_SPEED } from '../src/world/movement.js';
 import { PORT_Z } from '../src/world/station.js';
 
@@ -86,6 +87,11 @@ describe('scene of the arrival', () => {
     expect(DOCKED - 5 * 4.4).toBeLessThan(PORT_Z + 1);
   });
 
+  // The narrator says every line, and its file must exist.
+  it.each(Object.keys(SCENES))('each line of "%s" has its audio', (name) => {
+    for (const { id } of SCENES[name].lines) expect(existsSync(new URL(`../src/sound/voice/${id}.mp3`, import.meta.url)), id).toBe(true);
+  });
+
   it('ends where the player can walk', () => {
     const [x, , z] = getMoment(SCENES.docking, SCENES.docking.duration).camera;
     expect({ x, z }).toEqual(HALL_START);
@@ -93,7 +99,7 @@ describe('scene of the arrival', () => {
 });
 
 describe('hall of the station', () => {
-  const obstacles = [...HALL_WALLS, ...HALL_BUTTONS.map(({ x, z }) => ({ x, z, radius: 0.45 }))];
+  const obstacles = [...HALL_WALLS, HALL_DESK];
 
   it.each(HALL_BUTTONS)('the player can press "$text"', ({ x, z }) => {
     let position = HALL_START;

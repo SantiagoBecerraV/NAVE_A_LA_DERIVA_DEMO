@@ -1,9 +1,9 @@
 // Every image of the ship is drawn here with code, so there are no files to download.
 import * as THREE from 'three';
 
-const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", sans-serif';
+export const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", sans-serif';
 
-function makeTexture(width, height, draw) {
+export function makeTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -588,41 +588,6 @@ export function createBlueprintTexture() {
   });
 }
 
-// Soft panels with seams and buttons, for the walls of the bridge
-export function createQuiltTexture() {
-  return makeTexture(512, 512, (context, width, height) => {
-    context.fillStyle = '#e6dac2';
-    context.fillRect(0, 0, width, height);
-    const [halfX, halfY] = [64, 128];
-    for (let row = -1; row <= 4; row++) {
-      for (let column = -1; column <= 8; column++) {
-        if ((row + column) % 2) continue;
-        const [x, y] = [column * halfX, row * halfY];
-        const light = context.createRadialGradient(x, y, 6, x, y, 120);
-        light.addColorStop(0, '#fbf3e2');
-        light.addColorStop(1, '#b9a888');
-        context.fillStyle = light;
-        context.beginPath();
-        context.moveTo(x, y - halfY);
-        context.lineTo(x + halfX, y);
-        context.lineTo(x, y + halfY);
-        context.lineTo(x - halfX, y);
-        context.closePath();
-        context.fill();
-        context.strokeStyle = '#8d7c5e';
-        context.lineWidth = 3;
-        context.stroke();
-        context.fillStyle = '#a8703f'; // copper button
-        for (const [buttonX, buttonY] of [[x + halfX, y], [x, y + halfY]]) {
-          context.beginPath();
-          context.arc(buttonX, buttonY, 7, 0, Math.PI * 2);
-          context.fill();
-        }
-      }
-    }
-  });
-}
-
 // Floor of the bridge: six-sided tiles
 export function createDeckTexture() {
   return makeTexture(512, 887, (context, width, height) => {
@@ -770,31 +735,6 @@ export function createBridgeScreenTexture(kind, title, state) {
   });
 }
 
-// A round instrument with a needle, and small texts and bars around it. Each number gives a different one.
-export function createGaugeTexture(number) {
-  return makeTexture(256, 256, (context) => {
-    context.fillStyle = '#06121a';
-    context.fillRect(0, 0, 256, 256);
-    context.translate(128, 138);
-    context.lineCap = 'round';
-    context.lineWidth = 12;
-    const value = 0.25 + ((number * 37) % 60) / 100;
-    for (const [color, to] of [['#1d3a46', 1], [['#74d3f5', '#ffc24a', '#7ee08c'][number % 3], value]]) {
-      context.strokeStyle = color;
-      context.beginPath();
-      context.arc(0, 0, 88, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * to));
-      context.stroke();
-    }
-    context.strokeStyle = '#f6efdf';
-    context.lineWidth = 5;
-    context.rotate(Math.PI * (0.8 + 1.4 * value));
-    context.beginPath();
-    context.moveTo(-14, 0);
-    context.lineTo(70, 0);
-    context.stroke();
-  });
-}
-
 // Bright letters without background
 export function createGlowTextTexture(text, color, ratio = 1) {
   return makeTexture(Math.round(256 * ratio), 256, (context, width, height) => {
@@ -820,27 +760,6 @@ export function createSolarTexture() {
         context.fillStyle = 'rgba(160, 195, 255, 0.35)';
         context.fillRect(x * 64 + 31, y * 64 + 3, 2, 58);
       }
-    }
-  });
-}
-
-// Wooden floor
-export function createWoodTexture() {
-  return makeTexture(1024, 1024, (context, width, height) => {
-    for (let row = 0; row < 8; row++) {
-      for (let board = -1; board < 3; board++) {
-        const x = board * 420 + (row % 3) * 150;
-        const tone = Math.random() * 26;
-        context.fillStyle = `rgb(${196 + tone}, ${152 + tone}, ${106 + tone * 0.8})`;
-        context.fillRect(x, row * 128, 420, 128);
-        context.fillStyle = 'rgba(70, 40, 16, 0.55)';
-        context.fillRect(x, row * 128, 3, 128);
-        context.fillRect(x, row * 128, 420, 3);
-      }
-    }
-    for (let i = 0; i < 1500; i++) {
-      context.fillStyle = `rgba(90, 52, 20, ${Math.random() * 0.13})`;
-      context.fillRect(Math.random() * width, Math.random() * height, 40 + Math.random() * 220, 1 + Math.random() * 2);
     }
   });
 }
@@ -872,25 +791,6 @@ export function createScoreTexture(rows, total) {
     context.fillText('Tiempo total', 1220, 270);
     context.font = `700 220px ${FONT}`;
     context.fillText(total, 1220, 430, 560);
-  });
-}
-
-// White plates of the ships and the station, seen from outside
-export function createPlatesTexture() {
-  return makeTexture(512, 512, (context, width, height) => {
-    for (let row = 0; row < 8; row++) {
-      for (let x = 0; x < width; ) {
-        const length = 64 * (1 + ((row * 5 + x / 64) % 3));
-        const tone = 205 + ((row * 31 + x) % 50);
-        context.fillStyle = `rgb(${tone}, ${tone}, ${tone})`;
-        context.fillRect(x, row * 64, length, 64);
-        context.strokeStyle = 'rgba(40, 52, 60, 0.75)';
-        context.lineWidth = 3;
-        context.strokeRect(x, row * 64, length, 64);
-        x += length;
-      }
-    }
-    addDirt(context, width, height, 900);
   });
 }
 

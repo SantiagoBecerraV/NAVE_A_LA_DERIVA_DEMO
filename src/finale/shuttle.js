@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createSunMaterial } from '../world/sunlight.js';
-import { createPlatesTexture } from '../world/textures.js';
+import { createPlatesTexture } from '../world/rocketSkin.js';
 
 // The small ship that goes back home. It is 7 meters long and its nose points to -z.
 const HALF_TURN = Math.PI / 2;
@@ -10,7 +10,7 @@ const WING = [[0.7, -0.6], [3.1, 2], [3.3, 2.9], [0.7, 2.6]];
 export function createShuttle({ add }) {
   const group = new THREE.Group();
   group.userData.moves = true;
-  const white = createSunMaterial({ color: 0xeef0ef, map: createPlatesTexture(), repeat: [3, 2] });
+  const white = createSunMaterial({ color: 0xeef0ef, map: createPlatesTexture(), repeat: [3, 2], bump: 0.03, shine: 0.35 });
   const orange = createSunMaterial({ color: 0xe0621c });
   const dark = createSunMaterial({ color: 0x25313a });
   const box = (size, material, position, rotation) => add(new THREE.BoxGeometry(...size), material, position, rotation, group);

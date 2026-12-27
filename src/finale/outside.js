@@ -43,7 +43,7 @@ export function createOutside(scene, materials) {
   scene.add(group);
   const builder = createBuilder(group, [], materials);
   const station = createStation(builder, createStationMaterials());
-  const ship = createRocket(builder, createRocketMaterials(), 64);
+  const ship = createRocket(builder, createRocketMaterials());
   ship.group.scale.setScalar(SHIP_SIZE);
   const shuttle = createShuttle(builder);
   group.add(station.group, ship.group, shuttle.group);

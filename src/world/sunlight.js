@@ -18,16 +18,20 @@ const VERTEX = `
   }`;
 
 // "map" is the drawing of the surface and "glow" is what shines at night, like windows. "repeat" is for both.
-export function createSunMaterial({ color = 0xffffff, map, glow, repeat = [1, 1] }) {
+// For the things that the player sees very close: "bump" (meters) makes the dark lines of the map deep, and
+// "shine" is how much they shine, from paint (0.3) to glass (2).
+export function createSunMaterial({ color = 0xffffff, map, glow, repeat = [1, 1], bump = 0, shine = 0 }) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { ...(map && { HAS_MAP: '' }), ...(glow && { HAS_GLOW: '' }) },
+    defines: { ...(map && { HAS_MAP: '' }), ...(glow && { HAS_GLOW: '' }), ...(bump && { HAS_BUMP: '' }), ...(shine && { IS_CLOSE: '' }) },
     uniforms: {
       sun: { value: SUN },
       color: { value: new THREE.Color(color) },
       map: { value: map },
       glow: { value: glow },
       repeat: { value: new THREE.Vector2(...repeat) },
+      bump: { value: bump },
+      shine: { value: shine },
     },
     vertexShader: VERTEX,
     fragmentShader: `
@@ -36,9 +40,12 @@ export function createSunMaterial({ color = 0xffffff, map, glow, repeat = [1, 1]
       uniform sampler2D map;
       uniform sampler2D glow;
       uniform vec2 repeat;
+      uniform float bump;
+      uniform float shine;
       varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vWorld;
+      float getHeight(vec2 place) { return dot(texture2D(map, place * repeat).rgb, vec3(0.33)); }
       void main() {
         vec3 eye = normalize(cameraPosition - vWorld);
         vec3 normal = normalize(gl_FrontFacing ? vNormal : -vNormal);
@@ -46,10 +53,28 @@ export function createSunMaterial({ color = 0xffffff, map, glow, repeat = [1, 1]
         #ifdef HAS_MAP
           base *= texture2D(map, vUv * repeat).rgb;
         #endif
+        #ifdef HAS_BUMP
+          // How the height changes to the next point of the screen says how much the surface leans there.
+          vec3 wayX = dFdx(vWorld);
+          vec3 wayY = dFdy(vWorld);
+          float height = getHeight(vUv);
+          vec3 sideX = cross(wayY, normal);
+          vec3 sideY = cross(normal, wayX);
+          float size = dot(wayX, sideX);
+          vec3 lean = (getHeight(vUv + dFdx(vUv)) - height) * sideX + (getHeight(vUv + dFdy(vUv)) - height) * sideY;
+          normal = normalize(abs(size) * normal - sign(size) * lean * bump);
+        #endif
         float light = max(dot(normal, sun), 0.0);
-        float shine = pow(max(dot(reflect(-sun, normal), eye), 0.0), 30.0) * 0.3;
         float edge = pow(1.0 - max(dot(normal, eye), 0.0), 3.0); // a little blue light of the sky
-        vec3 result = base * (0.1 + light * 1.1) + shine + edge * vec3(0.05, 0.09, 0.14);
+        float mirror = max(dot(reflect(-sun, normal), eye), 0.0);
+        #ifdef IS_CLOSE
+          // A wide soft shine, a small strong one, and the light that comes back from the planet
+          float glare = light * (pow(mirror, 7.0) * 0.16 + pow(mirror, 70.0) * 0.9) * shine;
+          vec3 planet = vec3(0.34, 0.27, 0.22) * max(dot(normal, normalize(vec3(-0.75, -0.3, -1.0))), 0.0);
+          vec3 result = base * (0.035 + light * 1.25 + planet) + glare * (0.35 + base) + edge * vec3(0.05, 0.09, 0.14) * (0.5 + shine);
+        #else
+          vec3 result = base * (0.1 + light * 1.1) + pow(mirror, 30.0) * 0.3 + edge * vec3(0.05, 0.09, 0.14);
+        #endif
         #ifdef HAS_GLOW
           result += texture2D(glow, vUv * repeat).rgb;
         #endif

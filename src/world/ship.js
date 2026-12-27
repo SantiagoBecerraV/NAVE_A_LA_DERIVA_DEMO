@@ -23,7 +23,7 @@ const VIEWS = [
   { planet: new THREE.Vector3(0.75, -0.05, -1), light: 0.25 },
   BELOW,
   BELOW,
-  { planet: new THREE.Vector3(-0.62, 0.02, -1), size: 1.1, light: 0.32 },
+  { planet: new THREE.Vector3(-0.62, 0.02, -1), size: 1.1, light: 0.4 },
 ];
 export const HALL = 5; // the room inside the station, that has no level
 const HALL_DISTANCE = 32; // meters after the start of the bridge

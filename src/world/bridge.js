@@ -110,7 +110,14 @@ export function createBridge(scene, colliders, materials, startZ, titles, space,
   station.setDistance(engines.distance);
 
   const effects = [
-    { duration: 3, sound: 'bridgePower', show: setLight },
+    {
+      duration: 3,
+      sound: 'bridgePower',
+      show(progress) {
+        setLight(progress);
+        scene.environmentIntensity = 0.13 + 0.2 * progress; // from the value of ship.js: now the metal shines
+      },
+    },
     {
       duration: 9,
       sound: 'bridgeTurn',
