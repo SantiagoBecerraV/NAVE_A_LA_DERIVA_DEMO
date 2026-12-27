@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { addPlayTime, getScore, loadPlayTime, savePlayTime } from '../src/game/playTime.js';
 import { DOCKED, getMoment, SCENES } from '../src/finale/timeline.js';
-import { HALL_BUTTONS, HALL_DESK, HALL_START, HALL_WALLS } from '../src/world/hall.js';
+import { HALL_BUTTONS, HALL_OBSTACLES, HALL_START } from '../src/world/hall.js';
 import { canUse, movePlayer, RUN_SPEED } from '../src/world/movement.js';
-import { PORT_Z } from '../src/world/station.js';
+import { PORT_Z, SHUTTLE_PORT } from '../src/world/station.js';
 
 describe('time of the whole game', () => {
   const createStorage = () => {
@@ -17,14 +17,14 @@ describe('time of the whole game', () => {
     addPlayTime(times, 0, 40.6);
     addPlayTime(times, 0, 30.2); // another attempt
     addPlayTime(times, 1, 125.9);
-    expect(getScore(times, ['A', 'B'])).toEqual({ rows: [{ name: 'A', time: '1:10' }, { name: 'B', time: '2:05' }], total: '3:15' });
+    expect(getScore(times, ['A', 'B'])).toEqual({ rows: [{ name: 'A', time: '1:10', seconds: 70 }, { name: 'B', time: '2:05', seconds: 125 }], total: '3:15' });
   });
 
   it('shows a line for the levels that nobody played', () => {
     const times = [];
     addPlayTime(times, 2, 61);
     expect(getScore(times, ['A', 'B', 'C'])).toEqual({
-      rows: [{ name: 'A', time: '—' }, { name: 'B', time: '—' }, { name: 'C', time: '1:01' }],
+      rows: [{ name: 'A', time: '—', seconds: 0 }, { name: 'B', time: '—', seconds: 0 }, { name: 'C', time: '1:01', seconds: 61 }],
       total: '1:01',
     });
   });
@@ -98,15 +98,28 @@ describe('scene of the arrival', () => {
   });
 });
 
-describe('hall of the station', () => {
-  const obstacles = [...HALL_WALLS, HALL_DESK];
+describe('scene of the return', () => {
+  it('the shuttle waits in front of its door, and leaves without crossing the station', () => {
+    const TAIL = 3.4; // meters from the middle of the shuttle
+    let lastX = -Infinity;
+    for (let time = 0; time < 6.5; time += 0.05) {
+      const [x, y, z] = getMoment(SCENES.home, time).shuttle;
+      expect(z - TAIL).toBeGreaterThan(SHUTTLE_PORT.z);
+      // It goes up over the two arms before it moves to a side.
+      if (x > SHUTTLE_PORT.x) expect(y).toBeGreaterThan(2);
+      expect(x).toBeGreaterThanOrEqual(lastX);
+      lastX = x;
+    }
+  });
+});
 
+describe('hall of the station', () => {
   it.each(HALL_BUTTONS)('the player can press "$text"', ({ x, z }) => {
     let position = HALL_START;
     for (let i = 0; i < 200; i++) {
       const [wayX, wayZ] = [x - position.x, z - position.z];
       const distance = Math.hypot(wayX, wayZ);
-      position = movePlayer(position, { x: (wayX / distance) * RUN_SPEED * 0.05, z: (wayZ / distance) * RUN_SPEED * 0.05 }, obstacles);
+      position = movePlayer(position, { x: (wayX / distance) * RUN_SPEED * 0.05, z: (wayZ / distance) * RUN_SPEED * 0.05 }, HALL_OBSTACLES);
     }
     const yaw = Math.atan2(position.x - x, position.z - z);
     expect(HALL_BUTTONS.filter((button) => canUse(position, yaw, button))).toEqual([expect.objectContaining({ x, z })]);

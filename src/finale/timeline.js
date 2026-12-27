@@ -2,6 +2,7 @@
 // Every moment depends only on the time, so a scene can be paused or skipped at any point.
 import { follow } from '../intro/timeline.js';
 import { HALL_START } from '../world/hall.js';
+import { SHUTTLE_PORT } from '../world/station.js';
 
 const EYES = 1.65; // height
 const CUT = 0.01; // seconds between two shots
@@ -61,6 +62,12 @@ const docking = {
   ],
 };
 
+// The shuttle waits with its tail at its door, that is 3.4 meters behind its middle.
+const PARKED = [SHUTTLE_PORT.x, 0, SHUTTLE_PORT.z + 3.5];
+const LIFTED = [SHUTTLE_PORT.x, 2.4, SHUTTLE_PORT.z + 4.4]; // it goes up first, so it touches nothing
+const AWAY = [60, 8, 39];
+const LEAVE = 1.2;
+const FLY = 2.6;
 const FAST = 6.6;
 const EARTH = 11.8;
 const HEAT = 18.4;
@@ -70,10 +77,11 @@ const home = {
   places: [{ time: 0, place: 'outside' }, { time: FAST, place: 'travel' }, { time: EARTH, place: 'earth' }],
   tracks: {
     camera: [
-      // Beside the station
-      [0, 27, 5, 25, 17, 0.6, 9],
-      [2.4, 31, 5, 24, 22, 0.6, 9],
-      [FAST - CUT, 50, 8, 26, 76, 2, 2],
+      // Between the ship of the player and the shuttle, so there is only space behind it when it flies away
+      [0, 9.5, 3.4, 26.5, ...PARKED],
+      [LEAVE, 9.7, 3.5, 26.8, ...PARKED],
+      [FLY, 10, 3.7, 27.2, ...LIFTED],
+      [FAST - CUT, 13, 5, 29, ...AWAY],
       // Behind the shuttle, very fast
       [FAST, 7, 3.4, 10, 0, 0.4, -6],
       [EARTH - CUT, -5.5, 2.6, 13, 0, 0.6, -10],
@@ -81,20 +89,20 @@ const home = {
       [EARTH, 6, 3, 14, 3, 0, -60],
       [HEAT, 4, 3.4, 12, 3, -1, -80],
       [23, 2, 6, 4, 14, -1, -140],
-      [27.5, 0, 6, -16, 50, 0, -150],
+      [27.5, 0, 5, -27, 45, 1, -150],
     ],
     // Place of the shuttle, and how much it turns to the right (radians)
     shuttle: [
-      [0, 17.6, 0, 8.3, 1.57],
-      [1.4, 17.6, 0, 8.3, 1.57],
-      [3.4, 26, 0.6, 7.6, 1.5],
-      [FAST - CUT, 84, 3, -2, 1.45],
+      [0, ...PARKED, Math.PI],
+      [LEAVE, ...PARKED, Math.PI],
+      [FLY, ...LIFTED, 2.95],
+      [FAST - CUT, ...AWAY, 2.06],
       [FAST, 0, 0, 0, 0],
       [HEAT, 0, 0, 0, 0],
       [24, 0, -4, -88, 0],
     ],
     size: [[HEAT, 1], [24, 0.02]], // the Earth is much bigger than it, so it gets very small
-    push: [[1.4, 0], [2.6, 0.8], [5, 1.2], [EARTH - 1, 1.3], [EARTH + 2, 0.6], [HEAT + 2, 1]],
+    push: [[FLY - 0.2, 0], [3.4, 0.8], [5, 1.2], [EARTH - 1, 1.3], [EARTH + 2, 0.6], [HEAT + 2, 1]],
     // The lines of the fast travel
     speed: [[FAST, 0.25], [FAST + 1.4, 1], [EARTH - 1.2, 1], [EARTH - CUT, 0.3]],
     // How close the Earth is, from 0 (far) to 1

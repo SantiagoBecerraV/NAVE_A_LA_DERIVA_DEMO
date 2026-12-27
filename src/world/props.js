@@ -159,7 +159,7 @@ export function addPowerCabinet(builder, group, place) {
   const { add, box, pipe, label, block, materials } = builder;
   const cabinet = createStand(group, place);
   const [width, height, depth] = [1.24, 1.92, 0.4];
-  block(place.x + 0.1, place.z, 0.62, 2);
+  block(place.x + 0.2, place.z, 0.9, 2); // with its open doors
   const [back, front] = [-depth / 2, depth / 2];
   const middle = 0.12 + height / 2;
   box([width - 0.06, 0.12, depth - 0.06], materials.dark, [0, 0.06, 0], undefined, cabinet);

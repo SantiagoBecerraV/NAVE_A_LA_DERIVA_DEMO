@@ -13,6 +13,7 @@ import {
 } from './game/game.js';
 import { LEVELS } from './game/levels.js';
 import { addPlayTime, getScore, loadPlayTime, savePlayTime } from './game/playTime.js';
+import { fillEndCard } from './finale/endCard.js';
 import { createFinale } from './finale/finale.js';
 import { createIntro } from './intro/intro.js';
 import { createSound } from './sound/sound.js';
@@ -212,7 +213,7 @@ function goToStation() {
   document.querySelector('#restart').textContent = 'Jugar desde el principio';
   const { rows, total } = getScore(playTime, LEVELS.map(({ name }) => name));
   ship.rooms[HALL].setScore(rows, total);
-  document.querySelector('#total-time').textContent = total;
+  fillEndCard(rows, total);
   playScene('docking', () => {
     room = HALL;
     game.status = 'safe';

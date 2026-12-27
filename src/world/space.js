@@ -162,7 +162,7 @@ export function createSpace(scene) {
   view.add(space);
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(400, 32, 24),
-    new THREE.MeshBasicMaterial({ map: createNebulaTexture(), side: THREE.BackSide, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ map: createNebulaTexture(), side: THREE.BackSide, toneMapped: false, dithering: true }),
   );
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(9, 32, 24),

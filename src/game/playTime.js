@@ -19,10 +19,11 @@ export function addPlayTime(times, level, seconds) {
 }
 
 // One row for each level, and the total. Without decimals, so the rows add up to exactly the total.
+// A level that nobody played has 0 seconds.
 export function getScore(times, names) {
   const seconds = names.map((_, i) => Math.floor(times[i] ?? 0));
   return {
-    rows: names.map((name, i) => ({ name, time: times[i] ? formatTime(seconds[i]) : '—' })),
+    rows: names.map((name, i) => ({ name, time: times[i] ? formatTime(seconds[i]) : '—', seconds: seconds[i] })),
     total: formatTime(seconds.reduce((total, value) => total + value, 0)),
   };
 }

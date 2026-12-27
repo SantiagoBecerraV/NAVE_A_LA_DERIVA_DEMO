@@ -156,8 +156,15 @@
     <!-- Over the last image, with the Earth behind -->
     <dialog id="the-end" aria-labelledby="the-end-title">
       <h2 id="the-end-title">Volviste a casa</h2>
-      <p>Tiempo de toda la partida</p>
-      <p id="total-time"></p>
+      <div id="orbit">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="88" />
+          <g id="orbit-parts"></g>
+          <circle id="orbit-home" cx="100" cy="12" r="6" />
+        </svg>
+        <p>Tiempo total<strong id="total-time"></strong></p>
+      </div>
+      <ol id="level-times"></ol>
       <form method="dialog"><button>Jugar de nuevo</button></form>
     </dialog>
     <script type="module" src="/src/main.js"></script>

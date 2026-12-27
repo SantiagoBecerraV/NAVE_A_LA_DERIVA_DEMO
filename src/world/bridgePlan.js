@@ -32,7 +32,7 @@ const right = RIBS.map(({ sill, top }) => {
 });
 export const OUTLINE = [...right, ...right.map(({ x, z }) => ({ x: -x, z })).reverse()];
 // The wall of the entrance has a door, so it is not here.
-export const WALLS = OUTLINE.slice(1).map(({ x, z }, i) => ({ x: OUTLINE[i].x, z: OUTLINE[i].z, toX: x, toZ: z, radius: 0 }));
+export const WALLS = OUTLINE.slice(1).map(({ x, z }, i) => ({ x: OUTLINE[i].x, z: OUTLINE[i].z, toX: x, toZ: z, radius: 0.2 }));
 
 export const TABLE = { x: 0, z: -4.4, radius: 1.35 };
 
@@ -54,7 +54,7 @@ export const DESK_WALLS = DESKS.map(({ x, z, turn }) => {
 // to see the trip. It always looks to its angle, so with a negative distance it is behind the middle.
 // "look" is how much the head goes up there (radians).
 export const STOPS = [{ angle: 0, distance: -1.75 }, ...ANGLES.map((angle) => ({ angle, distance: 1.3 })), { angle: 0, distance: -0.3, look: 0.2 }];
-export const CHAIR = { ...getPlace(STOPS[0].angle, STOPS[0].distance), radius: 0.42 };
+export const CHAIR = { ...getPlace(STOPS[0].angle, STOPS[0].distance), radius: 0.52 };
 
 // The trip of the chair between two stops. It only turns in the middle, because it moves on rails.
 export function getRide(from, to) {
@@ -95,7 +95,7 @@ export const CABINETS = [-1, 1].map((side) => getWallPlace(side, 1, 0.34, 2, 0.4
 export const SEATS = [-1, 1].map((side) => getWallPlace(side, 2, 0.4, 2.4, 0.54));
 
 // Everything that the player cannot walk through, but the wall of the door
-export const OBSTACLES = [...WALLS, TABLE, CHAIR, ...DESK_WALLS, ...[...CABINETS, ...SEATS].map(({ wall }) => wall)];
+export const OBSTACLES = [...WALLS, { ...TABLE, radius: TABLE.radius + 0.12 }, CHAIR, ...DESK_WALLS, ...[...CABINETS, ...SEATS].map(({ wall }) => wall)];
 
 // Radians that the ship turns to look at the station. Before that, the wall of the entrance hides it.
 export const TURN = 2.5;

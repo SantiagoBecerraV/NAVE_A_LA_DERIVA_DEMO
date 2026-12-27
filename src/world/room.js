@@ -84,7 +84,7 @@ function addHull({ add, panel, plate, box, pipe, glow, lamp, block, materials })
     // Air ducts and cables
     pipe(0.15, DEPTH, materials.steel, [side * 3.35, 2.98, 0], [HALF_TURN, 0, 0]);
     pipe(0.05, DEPTH, materials.orange, [side * 3.05, 3.08, 0], [HALF_TURN, 0, 0]);
-    block(side * (WIDTH / 2 + WALL / 2), 0, WALL, DEPTH);
+    block(side * (WIDTH / 2 + WALL / 2), 0, WALL + 0.44, DEPTH); // with the ribs, that come out of the wall
   }
 
   // The window that breaks in the opening scene
@@ -271,6 +271,8 @@ export function createRoom(scene, colliders, materials, titles, space, play) {
   addSupplyRack(builder, group, { x: 4.7, z: -4.35, turn: -HALF_TURN });
   addBench(builder, group, { x: 4.7, z: 1.5, turn: -HALF_TURN });
   addLockers(builder, group, { x: 4.72, z: 4.35, turn: -HALF_TURN });
+  // The open door of the locker, the first aid cabinet and the extinguisher
+  for (const [x, z, width, depth] of [[4.16, 3.89, 0.68, 0.32], [-2.35, ROOM_END + 0.1, 0.76, 0.22], [1.62, ROOM_END + 0.1, 0.3, 0.22]]) builder.block(x, z, width, depth);
   joinMeshes(group, true);
 
   return {

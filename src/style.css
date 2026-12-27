@@ -817,16 +817,25 @@ dialog::backdrop {
   font-size: 1.1rem;
 }
 
-/* The end of the game: a sign on the right, so the Earth stays visible on the left. */
+/* The end of the game: a sign on the right, so the Earth stays visible on the left. Its colors are the ones of the
+   space outside, not the ones of the ship. */
 
 #the-end {
-  width: min(26rem, 94vw);
-  margin: auto 9vw auto auto;
-  padding: 1.6rem 2rem;
-  border: 0;
-  border-left: 0.5rem solid var(--orange);
-  border-radius: 5px;
+  --ice: #bfeaff;
+  --night: #070a20;
+  width: min(23rem, 94vw);
+  margin: auto 7vw auto auto;
+  padding: 1.5rem 1.9rem 1.7rem;
+  border: 1px solid rgb(150 175 255 / 28%);
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(130% 70% at 100% 0%, rgb(126 74 214 / 38%), transparent 70%),
+    radial-gradient(120% 60% at 0% 100%, rgb(24 104 190 / 34%), transparent 70%),
+    rgb(7 10 32 / 72%);
+  box-shadow: 0 0 5rem rgb(74 96 230 / 30%), inset 0 1px 0 rgb(220 232 255 / 25%);
+  color: #e9eeff;
   text-align: center;
+  backdrop-filter: blur(14px);
 }
 
 #the-end::backdrop {
@@ -834,20 +843,113 @@ dialog::backdrop {
 }
 
 #the-end h2 {
-  font-size: 2.6rem;
+  font-size: 2.5rem;
   font-stretch: 75%;
   line-height: 1.1;
 }
 
-#the-end p {
-  margin-top: 0.6rem;
-  color: var(--muted);
+#orbit {
+  display: grid;
+  width: 13rem;
+  margin: 1rem auto 1.1rem;
 }
 
-#the-end #total-time {
-  margin: 0 0 1.1rem;
-  color: var(--yellow);
-  font-size: 3.4rem;
+#orbit > * {
+  grid-area: 1 / 1;
+}
+
+#orbit circle {
+  fill: none;
+}
+
+#orbit svg > circle {
+  stroke: rgb(150 175 255 / 22%);
+  stroke-width: 2;
+}
+
+/* The parts start at the top, and each one is drawn after the one before it. */
+#orbit-parts {
+  transform: rotate(-90deg);
+  transform-origin: center;
+  filter: drop-shadow(0 0 5px rgb(110 160 255 / 70%));
+}
+
+#orbit-parts circle {
+  stroke-width: 8;
+  animation: draw-orbit linear backwards;
+}
+
+#orbit svg > #orbit-home {
+  fill: var(--ice);
+  stroke: var(--night);
+  stroke-width: 3;
+}
+
+@keyframes draw-orbit {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
+#orbit p {
+  align-self: center;
+  color: #aab6e6;
+}
+
+#total-time {
+  display: block;
+  color: #fff;
+  font-size: 3.6rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+#level-times {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 1.3rem;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+#level-times li {
+  display: grid;
+  grid-template-columns: 0.7rem 1fr auto;
+  gap: 0.7rem;
+  align-items: center;
+}
+
+#level-times li::before {
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--color);
+  content: '';
+}
+
+#level-times span {
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  line-height: 1.1;
+}
+
+#level-times .not-played {
+  color: #8d98c4;
+}
+
+#level-times .not-played::before {
+  background: none;
+  box-shadow: inset 0 0 0 2px #5a669a;
+}
+
+#the-end button {
+  width: 100%;
+  border-bottom-color: #4b83c9;
+  background: var(--ice);
+  color: var(--night);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #orbit-parts circle {
+    animation: none;
+  }
 }

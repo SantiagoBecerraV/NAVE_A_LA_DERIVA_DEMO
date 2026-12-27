@@ -32,15 +32,22 @@ export const HALL_BUTTONS = [
 ];
 // Both of them are in one desk.
 export const HALL_DESK = { x: -DESK.width / 2 + 0.3, z: ROOM_Z - 8.1, toX: DESK.width / 2 - 0.3, toZ: ROOM_Z - 8.1, radius: 0.36 };
-const PLANTS = [[-4.85, -3.1], [-4.1, -2.5], [4.85, -3.1]].map(([x, z]) => ({ x, z: ROOM_Z + z, radius: 0.5 }));
+const PLANTS = [[-4.85, -3.1], [-4.1, -2.5], [4.85, -3.1]].map(([x, z]) => ({ x, z: ROOM_Z + z, radius: 0.76 })); // with their leaves
 const SOFAS = [-1, 1].map((side) => ({ x: side * 5.2, z: ROOM_Z - 6.6, toX: side * 4.75, toZ: ROOM_Z - 8.6, radius: 0.42 }));
 
 // Small tables beside the sofas, and a telescope to look at the planet
 const TABLES = [-1, 1].map((side) => ({ x: side * 4.62, z: ROOM_Z - 9.15, radius: 0.27 }));
 const TELESCOPE = { x: -3.75, z: ROOM_Z - 10.1, radius: 0.36 };
+const HELPER = { x: 2.7, z: ROOM_Z - 4.9, radius: 0.42 }; // the robot
+const SCREEN = { x: -2.6, z: ROOM_Z - 10.4, toX: 2.6, toZ: ROOM_Z - 10.4, radius: 0.14 }; // the big one, with the time
 
 const corners = [...SIDE, ...SIDE.map(({ x, z }) => ({ x: -x, z })).reverse()];
-export const HALL_WALLS = corners.slice(1).map(({ x, z }, i) => ({ x: corners[i].x, z: corners[i].z, toX: x, toZ: z, radius: 0.12 }));
+const WALLS = corners.map(({ x, z }, i) => {
+  const { x: toX, z: toZ } = corners[(i + 1) % corners.length];
+  return { x, z, toX, toZ, radius: 0.18 };
+});
+// Everything that the player cannot walk through
+export const HALL_OBSTACLES = [...WALLS, ...PLANTS, ...SOFAS, ...TABLES, TELESCOPE, HELPER, SCREEN, HALL_DESK];
 
 function addTube({ add, box, pipe, lamp, materials }) {
   const glow = new THREE.MeshBasicMaterial({ color: 0xffe2b4 });
@@ -171,7 +178,7 @@ function addPlants({ add, pipe, materials }) {
       const along = position.getY(i) + 0.5;
       const across = position.getX(i) * 2;
       const width = Math.sin(Math.min(1, along * 1.04) ** 0.75 * Math.PI) * wide + 0.006 * (1 - along);
-      const bend = lean + along * 1.15;
+      const bend = lean + along * 0.7;
       position.setXYZ(i, across * width, Math.cos(bend * 0.62) * along * length, Math.sin(bend * 0.62) * along * length + Math.abs(across) * width * 0.35);
     }
     leaf.computeVertexNormals();
@@ -185,7 +192,7 @@ function addPlants({ add, pipe, materials }) {
     for (let i = 0; i < 26; i++) {
       const part = i / 26; // the first ones are the tall ones of the middle
       const length = 1.35 - part * 0.6 + ((i * 7) % 5) * 0.05;
-      add(createLeaf(length, 0.062 + ((i * 3) % 4) * 0.012, part * 1.25), leaves[(i + plant) % 3], [x + Math.sin(i * 2.4) * 0.07, 0.56, z + Math.cos(i * 2.4) * 0.07], [0, i * 2.4 + plant, 0]);
+      add(createLeaf(length, 0.062 + ((i * 3) % 4) * 0.012, part * 0.9), leaves[(i + plant) % 3], [x + Math.sin(i * 2.4) * 0.07, 0.56, z + Math.cos(i * 2.4) * 0.07], [0, i * 2.4 + plant, 0]);
     }
     for (let i = 0; i < 5; i++) pipe(0.012, 0.3, materials.wood, [x + Math.sin(i * 1.3) * 0.05, 0.68, z + Math.cos(i * 1.3) * 0.05]);
   });
@@ -250,7 +257,7 @@ function addFurniture({ add, box, pipe, cover, materials }, group) {
 
 // The big screen hangs from the ceiling. Returns the glass: its picture changes with every game.
 function addScore({ box, pipe, materials }) {
-  const z = ROOM_Z - 10.4;
+  const { z } = SCREEN;
   for (const side of [-1, 1]) {
     box([0.06, 2.67, 0.06], materials.dark, [side * 2.58, SCORE_Y, z]);
     box([5.22, 0.06, 0.06], materials.dark, [0, SCORE_Y + side * 1.305, z]);
@@ -281,7 +288,7 @@ export function createHall(scene, colliders, materials, startZ, play) {
   addPlants(builder);
   addFurniture(builder, group);
   const buttons = addHallDesk(builder, group, HALL_BUTTONS);
-  const updateHelper = addHelper(builder, group, [2.7, 1.6, ROOM_Z - 4.9]);
+  const updateHelper = addHelper(builder, group, [HELPER.x, 1.6, HELPER.z]);
   const score = addScore(builder);
   const ship = createRocket(builder, createRocketMaterials());
   const dock = new THREE.Group();
@@ -313,8 +320,7 @@ export function createHall(scene, colliders, materials, startZ, play) {
   joinMeshes(group, true);
   group.add(score); // after joining, because its picture changes
 
-  for (const wall of [...HALL_WALLS, ...PLANTS, ...SOFAS, ...TABLES, TELESCOPE, HALL_DESK]) {
-    const { x, z, toX = x, toZ = z, radius } = wall;
+  for (const { x, z, toX = x, toZ = z, radius } of HALL_OBSTACLES) {
     colliders.push({ x, z: startZ + z, toX, toZ: startZ + toZ, radius });
   }
 

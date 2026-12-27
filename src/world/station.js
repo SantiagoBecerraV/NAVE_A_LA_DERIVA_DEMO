@@ -6,6 +6,8 @@ import { createSolarTexture, createWindowsTexture } from './textures.js';
 
 // The space station. The middle is at the origin, in meters, and the door for the ships looks to +z.
 export const PORT_Z = 19; // where a ship stops
+const ARMS_Z = 8.3; // place of the two rooms at the sides
+export const SHUTTLE_PORT = { x: 14.1, z: 11.3 }; // the door for the shuttles also looks to +z
 const RING = 25; // from the middle to the big wheel
 const HALF_TURN = Math.PI / 2;
 const GOLD = 0xc98f3a;
@@ -109,8 +111,7 @@ export function createStation(builder, materials, simple = false) {
 
   // Rooms and tanks at both sides of the core, antennas and cold panels
   for (const side of [-1, 1]) {
-    tube(1.9, 9, materials.house, [side * 9.6, 0, 8.3], [0, 0, HALF_TURN], group);
-    add(new THREE.SphereGeometry(1.9, 24, 16), materials.gold, [side * 14.1, 0, 8.3], undefined, group);
+    tube(1.9, 9, materials.house, [side * 9.6, 0, ARMS_Z], [0, 0, HALF_TURN], group);
     tube(1.3, 6, materials.white, [0, side * 6.8, 8.3], undefined, group);
     for (const z of [-9.2, -7.8]) add(new THREE.SphereGeometry(1.5, 20, 14), materials.gold, [side * 4.6, side * 1.2, z], undefined, group);
     box([0.12, 9, 4.6], materials.white, [side * 1.4, side * -9, -22.5], [0, side * 0.2, 0], group);
@@ -118,8 +119,25 @@ export function createStation(builder, materials, simple = false) {
     add(createDish(3.4), materials.white, [side * 3.9, side * 10.8, -17], [side > 0 ? 0.8 : Math.PI - 0.8, 0, side * -0.3], group);
   }
 
-  // The door for the ships: a dark hole with lights around
-  add(new THREE.CircleGeometry(1.8, 40), materials.dark, [0, 0, 17.1], undefined, group);
+  // At one side there is a tank, and at the other one the door for the shuttles. Two arms hold their wings from below.
+  add(new THREE.SphereGeometry(1.9, 24, 16), materials.gold, [-14.1, 0, ARMS_Z], undefined, group);
+  const { x: portX, z: portZ } = SHUTTLE_PORT;
+  add(new THREE.SphereGeometry(1.95, 32, 20), materials.white, [portX, 0, ARMS_Z], undefined, group);
+  add(new THREE.CylinderGeometry(1.2, 1.7, portZ - ARMS_Z - 0.6, 32), materials.white, [portX, 0, (portZ + ARMS_Z) / 2], [HALF_TURN, 0, 0], group);
+  tube(1.2, 0.5, materials.dark, [portX, 0, portZ - 0.35], [HALF_TURN, 0, 0], group);
+  add(new THREE.TorusGeometry(1.15, 0.12, 10, 48), materials.gold, [portX, 0, portZ - 0.12], undefined, group);
+  add(new THREE.TorusGeometry(0.8, 0.05, 8, 40), materials.cold, [portX, 0, portZ - 0.09], undefined, group);
+  for (const side of [-1, 1]) {
+    box([0.34, 0.24, 3.7], materials.gold, [portX + side * 1.75, -0.95, portZ + 0.65], undefined, group);
+    box([0.7, 0.42, 0.7], materials.dark, [portX + side * 1.75, -0.66, portZ + 2.3], undefined, group);
+    box([1.1, 0.3, 0.3], materials.gold, [portX + side * 1.3, -0.95, portZ - 1.05], undefined, group);
+  }
+
+  // The door for the ships: a dark hole with lights around, and in the middle the tunnel that touches the nose of the ship
+  add(new THREE.RingGeometry(1.05, 2, 40), materials.dark, [0, 0, PORT_Z - 0.5], undefined, group);
+  add(new THREE.CylinderGeometry(1.05, 1.05, 1.4, 40, 1, true), materials.white, [0, 0, PORT_Z - 0.35], [HALF_TURN, 0, 0], group);
+  add(new THREE.TorusGeometry(1.05, 0.1, 10, 48), materials.gold, [0, 0, PORT_Z + 0.35], undefined, group);
+  add(new THREE.CircleGeometry(1.05, 40), materials.dark, [0, 0, PORT_Z - 0.9], undefined, group);
   add(new THREE.TorusGeometry(2.4, 0.16, 10, 60), materials.cold, [0, 0, PORT_Z], undefined, group);
   for (let i = 0; i < 4; i++) {
     const angle = i * HALF_TURN + HALF_TURN / 2;
