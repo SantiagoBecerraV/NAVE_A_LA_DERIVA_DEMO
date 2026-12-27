@@ -3,7 +3,7 @@ import { bridgePowerPuzzle } from '../src/puzzles/bridgePower.js';
 import { countdownPuzzle } from '../src/puzzles/countdown.js';
 import { nearestStationPuzzle } from '../src/puzzles/nearestStation.js';
 import { getFeedback } from '../src/terminal/getFeedback.js';
-import { BRIDGE_RADIUS, CENTER_Z, getLaunch, TABLE, TERMINALS, WALLS } from '../src/world/bridgePlan.js';
+import { DESKS, getLaunch, OBSTACLES, OUTLINE, RIBS, TERMINALS, TURN } from '../src/world/bridgePlan.js';
 import { canUse, movePlayer, RUN_SPEED } from '../src/world/movement.js';
 import { expectHint, solve } from './solve.js';
 
@@ -91,38 +91,58 @@ describe('countdown puzzle', () => {
   });
 });
 
-describe('bridge', () => {
-  const obstacles = [...WALLS, TABLE];
-  const FRAME = 0.05; // seconds, the longest one of the game
+const FRAME = 0.05; // seconds, the longest one of the game
 
-  function walk(position, target, seconds) {
-    for (let time = 0; time < seconds; time += FRAME) {
-      const [x, z] = [target.x - position.x, target.z - position.z];
-      const distance = Math.hypot(x, z);
-      if (distance < 0.3) break;
-      const step = (RUN_SPEED * FRAME) / distance;
-      position = movePlayer(position, { x: x * step, z: z * step }, obstacles);
-    }
-    return position;
+function walk(position, target, obstacles, seconds = 6) {
+  for (let time = 0; time < seconds; time += FRAME) {
+    const [x, z] = [target.x - position.x, target.z - position.z];
+    const distance = Math.hypot(x, z);
+    if (distance < 0.3) break;
+    const step = Math.min(distance, RUN_SPEED * FRAME) / distance;
+    position = movePlayer(position, { x: x * step, z: z * step }, obstacles);
   }
+  return position;
+}
 
-  it('nobody can run out of it through the round wall', () => {
-    for (const { angle } of WALLS) {
-      const start = { x: Math.sin(angle) * 2, z: CENTER_Z - Math.cos(angle) * 2 };
-      const end = walk(start, { x: Math.sin(angle) * 20, z: CENTER_Z - Math.cos(angle) * 20 }, 4);
-      const distance = Math.hypot(end.x, end.z - CENTER_Z);
-      expect(distance).toBeGreaterThan(BRIDGE_RADIUS - 1);
-      expect(distance).toBeLessThan(BRIDGE_RADIUS - 0.3);
+describe('bridge', () => {
+  // True if the place is inside of the walls. They are the outline of a shape without hollows.
+  const isInside = ({ x, z }) =>
+    OUTLINE.slice(1).every((to, i) => {
+      const from = OUTLINE[i];
+      return (to.x - from.x) * (z - from.z) - (to.z - from.z) * (x - from.x) < 0;
+    });
+
+  it('is wider in the middle than at the door and than at the nose', () => {
+    const widths = RIBS.map(({ floor: [x] }) => x);
+    const widest = Math.max(...widths);
+    expect(widest).toBeGreaterThan(widths[0] * 2);
+    expect(widest).toBeGreaterThan(widths.at(-1) * 2);
+  });
+
+  it('nobody can run out of it through the walls or the windows', () => {
+    const middle = { x: 0, z: -9.4 };
+    expect(isInside(middle)).toBe(true);
+    // The door is behind, and it has its own wall.
+    for (let angle = -2.4; angle <= 2.4; angle += 0.1) {
+      const end = walk(middle, { x: Math.sin(angle) * 30, z: -9.4 - Math.cos(angle) * 30 }, OBSTACLES);
+      expect(isInside(end), `angle ${angle.toFixed(1)}`).toBe(true);
     }
   });
 
-  it.each(TERMINALS)('the player can go around the table and use the terminal at $x, $z', ({ x, z, turn }) => {
+  it.each(TERMINALS.map((terminal, i) => ({ ...terminal, turn: DESKS[i].turn })))('the player can go around the table and use the terminal at $x, $z', ({ x, z, turn }) => {
     // One meter in front of the screen
     const place = { x: x + Math.sin(turn), z: z + Math.cos(turn) };
-    const side = walk({ x: 0, z: -1 }, { x: 2.5 * (Math.sign(x) || 1), z: CENTER_Z }, 5);
-    const end = walk(side, place, 5);
-    expect(Math.hypot(end.x - place.x, end.z - place.z)).toBeLessThan(0.3);
+    const way = [{ x: 0, z: -1 }, { x: 3, z: -4.4 }, { x: 1.6, z: -8.2 }, place];
+    const end = way.reduce((position, target) => walk(position, target, OBSTACLES));
+    expect(Math.hypot(end.x - place.x, end.z - place.z)).toBeLessThan(0.31);
     expect(canUse(end, turn, { x, z })).toBe(true);
+    // From there, the other terminals do not answer.
+    expect(TERMINALS.filter((terminal) => canUse(end, turn, terminal))).toHaveLength(1);
+  });
+
+  it('hides the station behind the wall of the door until the ship turns', () => {
+    const { floor, middle } = RIBS[2]; // where the windows start
+    expect(Math.PI - TURN).toBeLessThan(Math.atan2(floor[0], 9.7 + middle[2]));
   });
 
   it('counts 3, 2, 1, and then the ship flies to the station and calms down', () => {

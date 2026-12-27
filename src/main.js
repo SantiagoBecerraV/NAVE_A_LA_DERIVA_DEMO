@@ -12,12 +12,15 @@ import {
   TOTAL_REPAIRS,
 } from './game/game.js';
 import { LEVELS } from './game/levels.js';
+import { addPlayTime, getScore, loadPlayTime, savePlayTime } from './game/playTime.js';
+import { createFinale } from './finale/finale.js';
 import { createIntro } from './intro/intro.js';
 import { createSound } from './sound/sound.js';
 import { createTerminal } from './terminal/terminal.js';
+import { HALL_BUTTONS } from './world/hall.js';
 import { createPlayer } from './world/player.js';
 import { START_POSITION } from './world/room.js';
-import { createShip } from './world/ship.js';
+import { createShip, HALL } from './world/ship.js';
 
 const REFILL_SECONDS = 4; // of steam in the airlock
 const SILENCE = { loudness: 0, heat: 0 };
@@ -35,12 +38,14 @@ const message = document.querySelector('#message');
 const hud = document.querySelector('#hud');
 const crosshair = document.querySelector('#crosshair');
 const prompt = document.querySelector('#prompt');
+const promptText = document.querySelector('#prompt span');
 const noPower = document.querySelector('#no-power');
 const objectives = document.querySelectorAll('.objective');
 const oxygenDisplays = document.querySelectorAll('.oxygen');
 const energy = document.querySelector('#energy');
 const ending = document.querySelector('#ending');
 const levelSign = document.querySelector('#level-sign');
+const theEnd = document.querySelector('#the-end');
 
 function createRenderer() {
   try {
@@ -72,6 +77,8 @@ environment.dispose();
 // The address remembers the level: "?nivel=2" starts in the second one. So a restart repeats only that level.
 const askedLevel = Number(new URLSearchParams(location.search).get('nivel')) - 1;
 let level = LEVELS[askedLevel] ? askedLevel : 0; // the first one is 0
+let room = level; // where the player is: the same number, or the room of the station after the last level
+const playTime = loadPlayTime(sessionStorage, level);
 
 const sound = createSound();
 const ship = createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)), sound.play);
@@ -88,13 +95,15 @@ const intro = createIntro({
   isDone: level > 0,
 });
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const finale = createFinale({ scene, camera, ship, sound });
+// True when a scene moves the camera, so the player cannot.
+const isWatching = () => !intro.isDone() || finale.isPlaying();
 
 const game = createGame();
 let terminalIsOpen = false;
 let crossing = null; // inside an airlock: the oxygen at the start, and the seconds of steam
 let sinceWarning = 0; // seconds since the last warning of low oxygen
 let isNewLevel = false; // its sign was not on the screen yet
-let isStoryOver = false; // the ship is safe
 
 function isRepaired(puzzle) {
   return LEVELS[level].puzzles.indexOf(puzzle) < game.repairs;
@@ -120,7 +129,8 @@ function startNextRepair() {
 function enterLevel() {
   startLevel(game);
   isNewLevel = true;
-  ship.showRoom(level);
+  room = level;
+  ship.showRoom(room);
   // The things that make a shadow are different in each room.
   renderer.shadowMap.needsUpdate = true;
   ship.airlocks[level - 1]?.exit.open();
@@ -130,14 +140,17 @@ function enterLevel() {
 
 // Draws every room once, from above, while the page loads. The graphics card receives them now,
 // so the game does not stop for a moment when the level changes.
-const overview = new THREE.OrthographicCamera(-60, 60, 60, -60, 0.1, 60);
-overview.position.set(0, 30, -50);
-overview.lookAt(0, 0, -50);
-for (const index of LEVELS.keys()) {
+const overview = new THREE.OrthographicCamera(-80, 80, 80, -80, 0.1, 60);
+overview.position.set(0, 30, -66);
+overview.lookAt(0, 0, -66);
+finale.showAll();
+for (const index of ship.rooms.keys()) {
   ship.showRoom(index);
+  finale.group.visible = index === HALL;
   renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, overview);
 }
+finale.group.visible = false;
 enterLevel();
 
 function showSign(title, text) {
@@ -180,15 +193,53 @@ function crossAirlock(seconds) {
   showGameDisplays();
 }
 
-// The last level has no exit: the story ends when the ship gets close to the station.
-function endStory() {
-  isStoryOver = true;
-  showSign('A salvo', 'Llegaste a la estación');
-  showObjective('Pulsa Esc para jugar otra vez');
+// Plays a scene of the end. The player cannot move until it finishes.
+function playScene(name, whenDone) {
+  finale.play(name, () => {
+    whenDone();
+    showGameDisplays();
+  });
+  showGameDisplays();
+  if (reducedMotion.matches) finale.skip();
+}
+
+// The last level has no exit: when its ship gets close to the station, the story continues there.
+function goToStation() {
   // Now the restart goes back to the first level.
   history.replaceState(null, '', '?nivel=1');
   document.querySelector('#restart').textContent = 'Jugar desde el principio';
+  const { rows, total } = getScore(playTime, LEVELS.map(({ name }) => name));
+  ship.rooms[HALL].setScore(rows, total);
+  document.querySelector('#total-time').textContent = total;
+  playScene('docking', () => {
+    room = HALL;
+    game.status = 'safe';
+    for (const display of oxygenDisplays) display.hidden = true;
+    document.querySelector('#menu-level').textContent = 'Estación espacial';
+    showSign('A salvo', 'Llegaste a la estación');
+    showObjective('Mira tu tiempo y pulsa uno de los dos botones');
+  });
 }
+
+function playAgain() {
+  playTime.length = 0;
+  location.reload(); // the address already has the first level
+}
+
+function useHall() {
+  const choice = ship.rooms[HALL].getChoice();
+  if (choice === 0) playAgain();
+  if (choice === 1) playScene('home', showTheEnd);
+}
+
+function showTheEnd() {
+  game.status = 'finished';
+  player.controls.unlock();
+  theEnd.showModal();
+}
+theEnd.addEventListener('close', playAgain);
+// Also when the player closes the page or restarts the level
+window.addEventListener('pagehide', () => savePlayTime(sessionStorage, playTime));
 
 const terminal = createTerminal({
   onSolved(puzzle) {
@@ -269,9 +320,11 @@ player.controls.addEventListener('lock', () => {
 
 // The opening scene covers the screen, so these appear when the player can move.
 function showGameDisplays() {
-  hud.hidden = !intro.isDone();
-  crosshair.hidden = !intro.isDone();
-  player.controls.enabled = intro.isDone();
+  hud.hidden = isWatching() || game.status === 'finished';
+  crosshair.hidden = hud.hidden;
+  player.controls.enabled = !hud.hidden;
+  prompt.hidden = true;
+  noPower.hidden = true;
   if (!intro.isDone()) return;
   sound.startGame();
   if (!isNewLevel) return;
@@ -280,15 +333,19 @@ function showGameDisplays() {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (event.code !== 'Space' || !player.controls.isLocked || intro.isDone()) return;
+  if (event.code !== 'Space' || !player.controls.isLocked || !isWatching()) return;
   event.preventDefault();
+  if (finale.isPlaying()) {
+    finale.skip();
+    return;
+  }
   intro.skip();
   showGameDisplays();
 });
 
 player.controls.addEventListener('unlock', () => {
   if (player.isRecapturing()) return; // it comes back at once
-  menu.hidden = terminalIsOpen || game.status !== 'playing';
+  menu.hidden = terminalIsOpen || game.status === 'lost' || game.status === 'finished';
   if (!menu.hidden) sound.pause();
   crosshair.hidden = true;
   prompt.hidden = true;
@@ -297,14 +354,18 @@ player.controls.addEventListener('unlock', () => {
 
 // The index of the terminal in front of the player, or -1.
 function findTerminal() {
-  return ship.rooms[level].terminals.findIndex(player.canUse);
+  return ship.rooms[room].terminals.findIndex(player.canUse);
 }
 
 // On keyup, so the letter "e" is not typed into the editor.
 document.addEventListener('keyup', (event) => {
-  if (event.code !== 'KeyE' || !player.controls.isLocked || !intro.isDone()) return;
+  if (event.code !== 'KeyE' || !player.controls.isLocked || isWatching()) return;
   const index = findTerminal();
   if (index === -1 || index > game.repairs) return;
+  if (room === HALL) {
+    ship.rooms[HALL].repair(index);
+    return;
+  }
   terminalIsOpen = true;
   sound.play('openTerminal');
   player.controls.unlock();
@@ -341,6 +402,7 @@ function showEnergy({ energy: value, isTired }) {
 }
 
 function useOxygen(seconds) {
+  addPlayTime(playTime, level, seconds);
   breathe(game, seconds);
   sinceWarning += seconds;
   if (sinceWarning < getWarningSeconds(game)) return;
@@ -375,33 +437,41 @@ function update(elapsed) {
     if (intro.isDone()) showGameDisplays();
     return;
   }
+  if (isPlaying && finale.isPlaying()) {
+    if (finale.update(elapsed)) renderer.shadowMap.needsUpdate = true;
+    sound.setReactor(SILENCE);
+    return;
+  }
 
   // The ship stops while the game is paused or a terminal is open.
   if (isPlaying) {
     player.update(seconds, ship.canRun(camera.position.z));
-    if (ship.rooms[level].update?.(seconds, camera.position)) renderer.shadowMap.needsUpdate = true;
-    ship.update(seconds, camera.position);
+    if (ship.rooms[room].update?.(seconds, camera.position)) renderer.shadowMap.needsUpdate = true;
+    if (room !== HALL) ship.update(seconds, camera.position);
     crossAirlock(seconds);
-    if (!isStoryOver && ship.rooms[level].isOver?.()) endStory();
     showEnergy(player.stamina);
-    sound.setReactor(ship.rooms[level].getHum?.(camera.position) ?? SILENCE);
+    sound.setReactor(ship.rooms[room].getHum?.(camera.position) ?? SILENCE);
     const index = findTerminal();
     prompt.hidden = index === -1 || index > game.repairs;
+    promptText.textContent = room === HALL ? HALL_BUTTONS[Math.max(0, index)].text : 'Usar la terminal';
     noPower.hidden = index <= game.repairs;
   }
 
   // Reading a terminal uses oxygen too, but not while another window has the focus.
   // It uses real time, so it goes down at the same speed on slow computers.
-  if (isPlaying || (terminalIsOpen && document.hasFocus())) useOxygen(elapsed);
+  if (game.status === 'playing' && (isPlaying || (terminalIsOpen && document.hasFocus()))) useOxygen(elapsed);
   showOxygen();
   ship.setDanger(1 - game.oxygen / 100);
 
   if (game.status === 'lost') endGame();
+  if (!isPlaying) return;
+  if (room === HALL) useHall();
+  else if (ship.rooms[room].isOver?.()) goToStation();
 }
 
 // Draws one image. After a hit the ship is dark and the camera shakes, but the player does not move.
 function draw(time) {
-  const { shake, dark, drop = 0 } = ship.getShock(level);
+  const { shake, dark, drop = 0 } = ship.getShock(room);
   renderer.toneMappingExposure = EXPOSURE * (1 - 0.9 * dark);
   const strength = reducedMotion.matches || !player.controls.isLocked ? 0 : shake;
   const position = camera.position.clone();
@@ -421,6 +491,9 @@ renderer.setAnimationLoop((time) => {
   const elapsed = Math.min(Math.max(time - lastTime, 0) / 1000, 1);
   lastTime = time;
   if (!ending.open) update(elapsed);
-  if (!reducedMotion.matches) ship.animate(time / 1000, level);
+  if (!reducedMotion.matches) {
+    ship.animate(time / 1000, room, camera.position);
+    finale.animate(time / 1000);
+  }
   draw(time / 1000);
 });

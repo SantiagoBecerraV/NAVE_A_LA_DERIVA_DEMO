@@ -23,11 +23,10 @@ export function breathe(game, seconds) {
   loseOxygen(game, (seconds * 100) / game.difficulty.seconds);
 }
 
-// Time left as minutes and seconds, like 1:05.
-export function getTimeLeft(game) {
-  const seconds = Math.ceil((game.oxygen / 100) * game.difficulty.seconds);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+// Minutes and seconds, like 1:05.
+export const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+export const getTimeLeft = (game) => formatTime(Math.ceil((game.oxygen / 100) * game.difficulty.seconds));
 
 export function failRepair(game) {
   loseOxygen(game, game.difficulty.failureCost);

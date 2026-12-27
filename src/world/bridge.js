@@ -1,103 +1,39 @@
 import * as THREE from 'three';
-import { addDoorWall } from './airlock.js';
-import {
-  BRIDGE_RADIUS,
-  CENTER_Z,
-  DOOR_WALL_WIDTH,
-  getLaunch,
-  LAUNCH_SECONDS,
-  TABLE,
-  TERMINALS,
-  TURN,
-  WALLS,
-} from './bridgePlan.js';
+import { createBridgeComputer } from './bridgeConsole.js';
+import { addHull } from './bridgeHull.js';
+import { getLaunch, LAUNCH_SECONDS, OBSTACLES, TERMINALS, TURN } from './bridgePlan.js';
 import { COLORS, createBuilder } from './builder.js';
-import { createConsole } from './console.js';
 import { joinMeshes } from './join.js';
+import { createMapTable } from './mapTable.js';
 import { createRepairs } from './repairs.js';
+import { createStation, createStationMaterials } from './station.js';
+import { createGlowTextTexture } from './textures.js';
 
-// Room of level 5, the last one: a round bridge with a big window. Inside this file, z = 0 is the entrance.
-const HEIGHT = 5.2;
-const WALL = 0.3;
-const WINDOW = { from: 0.15, to: 4.5 };
-const HALF_TURN = Math.PI / 2;
-const OFF = new THREE.Color(0x16292e); // a lamp without energy
-const DARK = 0.25; // how much light there is before the first repair
-const STATION_HEIGHT = 0.3; // radians over the horizon, so the terminal does not hide it
-// Where the map shows each station: x, z and height. The last one is the nearest.
-const MAP = [[-0.7, 0.35, 0.75], [0.6, 0.55, 0.5], [0.35, -0.5, 0.65]];
-
-function addHull(builder, colliders, startZ) {
-  const { add, box, panel, materials } = builder;
-  const circle = new THREE.ShapeGeometry(new THREE.Shape().absarc(0, 0, BRIDGE_RADIUS, 0, Math.PI * 2), 48);
-  add(circle, materials.floor, [0, 0, CENTER_Z], [-HALF_TURN, 0, 0]);
-  add(circle, materials.ceiling, [0, HEIGHT, CENTER_Z], [HALF_TURN, 0, 0]);
-  addDoorWall(builder, DOOR_WALL_WIDTH, HEIGHT, WALL / 2);
-
-  for (const { x, z, toX, toZ, radius, angle, isWindow } of WALLS) {
-    const width = Math.hypot(toX - x, toZ - z);
-    const addPart = (from, to, material) =>
-      panel([width, to - from], material, [(x + toX) / 2, (from + to) / 2, (z + toZ) / 2], [0, -angle, 0]);
-    if (isWindow) {
-      addPart(0, WINDOW.from, materials.petrol);
-      addPart(WINDOW.from, WINDOW.to, materials.glass);
-      addPart(WINDOW.to, HEIGHT, materials.petrol);
-    } else {
-      addPart(0, HEIGHT, materials.hull);
-    }
-    box([0.14, HEIGHT, 0.14], materials.petrol, [x, HEIGHT / 2, z], [0, -angle, 0]);
-    colliders.push({ x, z: startZ + z, toX, toZ: startZ + toZ, radius });
-  }
-}
-
-// The table in the middle, and over it the map with the ship and the stations. Returns what turns it on and marks the nearest.
-function createMap({ add, pipe, lamp, materials }, group) {
-  pipe(0.5, 0.8, materials.petrol, [0, 0.4, CENTER_Z]);
-  pipe(TABLE.radius, 0.12, materials.dark, [0, 0.86, CENTER_Z]);
-  add(new THREE.TorusGeometry(TABLE.radius, 0.05, 10, 48), materials.orange, [0, 0.9, CENTER_Z], [HALF_TURN, 0, 0]);
-
-  const map = new THREE.Group();
-  map.userData.moves = true;
-  map.position.set(0, 0.93, CENTER_Z);
-  map.visible = false;
-  group.add(map);
-  lamp(new THREE.ConeGeometry(0.06, 0.2, 12), COLORS.amber, [0, 0.3, 0], [-HALF_TURN, 0, 0], map); // the ship
-  for (const radius of [0.45, 0.9]) lamp(new THREE.TorusGeometry(radius, 0.006, 6, 64), COLORS.blue, [0, 0.02, 0], [HALF_TURN, 0, 0], map);
-  const stations = MAP.map(([x, z, y]) => {
-    lamp(new THREE.CylinderGeometry(0.004, 0.004, y), COLORS.blue, [x, y / 2, z], undefined, map);
-    return lamp(new THREE.SphereGeometry(0.06, 16, 12), COLORS.blue, [x, y, z], undefined, map);
-  });
-  return {
-    turnOn(value) {
-      map.visible = true;
-      map.scale.setScalar(value);
-    },
-    markNearest: () => stations.at(-1).material.color.set(COLORS.green),
-  };
-}
+// Room of level 5, the last one: the bridge, in the nose of the ship. Inside this file, z = 0 is the entrance.
+const DARK = 0.3; // how much light there is before the first repair
+const PILOT_Z = -9.7;
+const STATION_HEIGHT = 0.27; // radians over the horizon, so the computer does not hide it
+const FLIGHT = 2.6; // the rocks are closer than the station, so they pass faster
 
 // The station where the ship goes. Its pivot turns with everything that is outside.
-function createStation({ pipe, add, lamp, materials }, group) {
+function addStation(builder, group) {
   const pivot = new THREE.Group();
   pivot.userData.moves = true;
-  pivot.position.set(0, 1.65, CENTER_Z);
-  pivot.visible = false;
+  pivot.position.set(0, 1.65, PILOT_Z);
   group.add(pivot);
-  const station = new THREE.Group();
-  station.userData.moves = true;
-  pivot.add(station);
-  pipe(3, 22, materials.enamel, [0, 0, 0], undefined, station);
-  add(new THREE.TorusGeometry(13, 1.6, 12, 48), materials.enamel, [0, 0, 0], [HALF_TURN - 0.35, 0, 0], station);
-  for (const y of [-11.5, 11.5]) lamp(new THREE.SphereGeometry(1.6, 16, 12), COLORS.green, [0, y, 0], undefined, station);
-  // The lamps of the ship are too far to light it.
-  station.add(new THREE.Mesh(new THREE.TorusGeometry(13, 0.5, 8, 48).rotateX(HALF_TURN - 0.35).scale(1.12, 1.12, 1.12), new THREE.MeshBasicMaterial({ color: 0xcfe6ff })));
+  const station = createStation(builder, createStationMaterials());
+  pivot.add(station.group);
+  station.group.rotation.set(0.22, -0.42, 0); // a little from the side, so all its parts are visible
+  joinMeshes(pivot); // without shadows: it is too far
+  pivot.scale.setScalar(0.0001); // not hidden, so it is already loaded when it appears
 
   return {
+    update: station.update,
     setAngle(angle) {
-      pivot.visible = true;
+      pivot.scale.setScalar(1);
       pivot.rotation.y = angle;
     },
-    setDistance: (distance) => station.position.set(0, Math.sin(STATION_HEIGHT) * distance, -Math.cos(STATION_HEIGHT) * distance),
+    setDistance: (distance) => station.group.position.set(0, Math.sin(STATION_HEIGHT) * distance, -Math.cos(STATION_HEIGHT) * distance),
   };
 }
 
@@ -107,36 +43,40 @@ export function createBridge(scene, colliders, materials, startZ, titles, space,
   scene.add(group);
   const parts = createBuilder(group, colliders, materials);
   const builder = { ...parts, block: (x, z, width, depth) => parts.block(x, startZ + z, width, depth) };
-  const { label, lamp } = builder;
 
-  addHull(builder, colliders, startZ);
-  colliders.push({ ...TABLE, z: startZ + TABLE.z });
-  const consoles = TERMINALS.map((position, i) => {
-    const terminal = createConsole(builder, position, titles[i]);
-    terminal.setState('off');
-    group.add(terminal.group);
-    return terminal;
-  });
-  const ceilingLamp = lamp(new THREE.TorusGeometry(3.6, 0.07, 10, 64), OFF, [0, HEIGHT - 0.12, CENTER_Z], [HALF_TURN, 0, 0]);
+  const hull = addHull(builder, group);
+  for (const obstacle of OBSTACLES) {
+    const { z, toZ = z } = obstacle;
+    colliders.push({ ...obstacle, z: startZ + z, toZ: startZ + toZ, toX: obstacle.toX ?? obstacle.x });
+  }
+  const map = createMapTable(builder, group);
+  const desks = createBridgeComputer(builder, group, titles);
+  desks.forEach((desk) => desk.setState('off'));
+  const [, , engineDesk] = desks;
 
-  // The countdown, in front of the window
+  // The countdown, made of light. From the third terminal, it is between its screen and the ceiling.
   const numbers = [1, 2, 3].map((number) => {
-    const sign = new THREE.Group();
+    const material = new THREE.MeshBasicMaterial({
+      map: createGlowTextTexture(String(number), '#ffb45e'),
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), material);
     sign.userData.moves = true;
+    sign.position.set(0, 2.88, -13.4);
     sign.visible = false;
-    group.add(sign);
-    label(String(number), [1.1, 0.9], [0, 3.1, CENTER_Z - BRIDGE_RADIUS + 0.4], undefined, { background: '#17393f', color: '#f4c542' }, sign);
     return sign;
   });
 
   // Four lights and one with shadow, like the other levels (reactor.js explains why).
   const lamps = [
-    [0xfff1dc, 45, [0, 4.6, CENTER_Z]],
-    [0xcfe6ff, 16, [-4.6, 3.6, CENTER_Z]],
-    [0xcfe6ff, 16, [4.6, 3.6, CENTER_Z]],
-    [COLORS.blue, 10, [0, 2.6, CENTER_Z - 4.8]],
+    [0xffe6c4, 46, [0, 4.1, -6.6]],
+    [0xffd9a8, 15, [-3.9, 2.9, -3.4]],
+    [0xffd9a8, 15, [3.9, 2.9, -3.4]],
+    [COLORS.blue, 11, [0, 2.5, -11]],
   ].map(([color, strength, position]) => {
-    const light = new THREE.PointLight(color, strength * DARK);
+    const light = new THREE.PointLight(color);
     light.position.set(...position);
     group.add(light);
     return { light, strength };
@@ -146,41 +86,54 @@ export function createBridge(scene, colliders, materials, startZ, titles, space,
   main.shadow.mapSize.set(1024, 1024);
   main.shadow.bias = -0.002;
   main.shadow.normalBias = 0.03;
-  group.add(new THREE.HemisphereLight(0xcfe3ff, 0x3a3428, 0.6));
+  group.add(new THREE.HemisphereLight(0xcfe3ff, 0x4a3a28, 0.7));
 
-  const map = createMap(builder, group);
-  const station = createStation(builder, group);
-  station.setDistance(getLaunch(0).distance);
+  const station = addStation(builder, group);
   joinMeshes(group, true);
+  group.add(...numbers); // after joining, because they appear and disappear
 
   let engines = getLaunch(0);
   let isOver = false;
   const { smoothstep } = THREE.MathUtils;
-  const on = new THREE.Color(0xfff1dc);
+  const middle = startZ + PILOT_Z;
+
+  function setLight(value) {
+    for (const { light, strength } of lamps) light.intensity = strength * (DARK + (1 - DARK) * value);
+    hull.setLight(value);
+    map.turnOn(smoothstep(value, 0.3, 1));
+  }
+  function turn(value) {
+    space.setTurn(TURN * value, middle);
+    station.setAngle(TURN * (value - 1)); // it comes from the right
+  }
+  setLight(0);
+  station.setDistance(engines.distance);
+
   const effects = [
+    { duration: 3, sound: 'bridgePower', show: setLight },
     {
-      duration: 2.5,
+      duration: 9,
+      sound: 'bridgeTurn',
       show(progress) {
-        for (const { light, strength } of lamps) light.intensity = strength * (DARK + (1 - DARK) * progress);
-        ceilingLamp.material.color.lerpColors(OFF, on, progress);
-        map.turnOn(smoothstep(progress, 0.3, 1));
-      },
-    },
-    {
-      duration: 7,
-      show(progress) {
-        map.markNearest();
-        const angle = TURN * smoothstep(progress, 0, 1);
-        space.setTurn(angle, startZ + CENTER_Z);
-        station.setAngle(angle - TURN); // it comes from the right
+        map.markNearest(smoothstep(progress, 0, 0.15));
+        turn(smoothstep(progress, 0, 1));
       },
     },
     {
       duration: LAUNCH_SECONDS,
       show(progress) {
+        const before = engines;
         engines = getLaunch(progress);
+        if (engines.number !== before.number || progress < 0.01) play(engines.number > 0 ? 'countdown' : 'launch');
         numbers.forEach((sign, i) => (sign.visible = i + 1 === engines.number));
+        // The screen leaves the window free to see the trip.
+        const isLowering = engines.number === 2 && before.number === 3;
+        if (isLowering) play('screenDown', 1.8);
+        engineDesk.hideScreen(smoothstep(progress * LAUNCH_SECONDS, 1, 2.8));
         station.setDistance(engines.distance);
+        engineDesk.setPush(engines.push);
+        map.setPush(engines.push);
+        if (engines.push > 0) space.setFlight((getLaunch(0).distance - engines.distance) * FLIGHT);
         isOver = progress === 1;
       },
     },
@@ -190,13 +143,18 @@ export function createBridge(scene, colliders, materials, startZ, titles, space,
   return {
     group,
     terminals: TERMINALS.map(({ x, z }) => ({ x, z: startZ + z })),
-    setTerminal: (index, state) => consoles[index].setState(state),
+    setTerminal: (index, state) => desks[index].setState(state),
     repair: repairs.start,
     update: repairs.update,
+    animate(time) {
+      map.animate(time);
+      station.update(time);
+      desks.forEach((desk) => desk.animate?.(time));
+    },
     // The engines sound like the reactor, but hotter.
     getHum: () => ({ loudness: 0.4 + engines.push * 1.6, heat: engines.push }),
     getShock: () => ({ shake: engines.shake, dark: 0 }),
-    // True when the ship arrives: the end of the story.
+    // True when the ship is close to the station.
     isOver: () => isOver,
   };
 }

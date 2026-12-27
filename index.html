@@ -36,7 +36,7 @@
       <p></p>
       <h2></h2>
     </div>
-    <p id="prompt" class="notice" hidden><kbd>E</kbd> Usar la terminal</p>
+    <p id="prompt" class="notice" hidden><kbd>E</kbd> <span>Usar la terminal</span></p>
     <p id="no-power" class="notice" hidden>Sin energía. Repara antes la avería que indica tu objetivo.</p>
 
     <!-- The same panel is the start menu and the pause menu: see data-mode in main.js. -->
@@ -151,6 +151,14 @@
       <h2 id="ending-title">Te quedaste sin oxígeno</h2>
       <p id="ending-text"></p>
       <form method="dialog"><button>Repetir el nivel</button></form>
+    </dialog>
+
+    <!-- Over the last image, with the Earth behind -->
+    <dialog id="the-end" aria-labelledby="the-end-title">
+      <h2 id="the-end-title">Volviste a casa</h2>
+      <p>Tiempo de toda la partida</p>
+      <p id="total-time"></p>
+      <form method="dialog"><button>Jugar de nuevo</button></form>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

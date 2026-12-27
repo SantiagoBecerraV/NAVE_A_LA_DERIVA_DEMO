@@ -4,6 +4,7 @@ import { createBridge } from './bridge.js';
 import { createBuilder } from './builder.js';
 import { createCargo } from './cargo.js';
 import { CARGO_LENGTH } from './crane.js';
+import { createHall } from './hall.js';
 import { HALLWAYS } from './hallways.js';
 import { createReactor, REACTOR_LENGTH } from './reactor.js';
 import { createRoom, ROOM_END } from './room.js';
@@ -22,9 +23,13 @@ const VIEWS = [
   { planet: new THREE.Vector3(0.75, -0.05, -1), light: 0.25 },
   BELOW,
   BELOW,
+  { planet: new THREE.Vector3(-0.62, 0.02, -1), size: 1.1, light: 0.32 },
 ];
+export const HALL = 5; // the room inside the station, that has no level
+const HALL_DISTANCE = 32; // meters after the start of the bridge
 
-// The whole ship: the rooms go one after another, with an airlock between them. "play" makes a sound.
+// The whole ship: the rooms go one after another, with an airlock between them. After the last one there is a room
+// of the station. "play" makes a sound.
 export function createShip(scene, titles, play) {
   const colliders = [];
   const builder = createBuilder(scene, colliders);
@@ -37,6 +42,7 @@ export function createShip(scene, titles, play) {
   const cargoEnd = cargoStart - CARGO_LENGTH;
   const bridgeStart = cargoEnd - fourthLength;
   const space = createSpace(scene);
+  const rockPlaces = [0, reactorStart, workshopStart, cargoStart, bridgeStart - 8]; // where the rocks pass in each room
 
   const airlocks = [ROOM_END, reactorEnd, workshopEnd, cargoEnd].map((z, i) =>
     createAirlock(scene, colliders, builder.materials, z, HALLWAYS[i], space, play),
@@ -47,6 +53,7 @@ export function createShip(scene, titles, play) {
     createWorkshop(scene, colliders, builder.materials, workshopStart, titles[2], play),
     createCargo(scene, colliders, builder.materials, cargoStart, titles[3], play),
     createBridge(scene, colliders, builder.materials, bridgeStart, titles[4], space, play),
+    createHall(scene, colliders, builder.materials, bridgeStart - HALL_DISTANCE, play),
   ];
 
   // The airlocks share one light, because each light makes the game slower. It follows the player.
@@ -66,6 +73,8 @@ export function createShip(scene, titles, play) {
     colliders,
     rooms,
     airlocks,
+    materials: builder.materials,
+    space,
     openAirlock(index) {
       current = index;
       airlocks[index].open();
@@ -79,10 +88,14 @@ export function createShip(scene, titles, play) {
     getShock: (index) => rooms[index].getShock?.() ?? airlocks[current].getShock(),
     // How close the ship is to the planet, from 0 to 1.
     setDanger: space.setDanger,
+    // For the scenes outside the ship
+    hideRooms() {
+      for (const { group } of [...rooms, ...airlocks]) group.visible = false;
+    },
     // Movement that is only decoration. Time in seconds.
-    animate(time, index) {
+    animate(time, index, player) {
       space.update(time);
-      rooms[index].animate?.(time);
+      rooms[index].animate?.(time, player);
     },
     // Only one room is drawn at a time, with the airlocks at its two sides. The closed doors hide the change.
     showRoom(index) {
@@ -90,8 +103,10 @@ export function createShip(scene, titles, play) {
       airlocks.forEach(({ group }, i) => (group.visible = i === index || i === index - 1));
       const { planet, size, light } = VIEWS[index];
       space.setPlanet(planet, size);
-      // The player comes in from the airlock before the room.
-      current = Math.max(0, index - 1);
+      space.setRocks(rockPlaces[index]);
+      if (index === HALL) space.follow(rooms[HALL].group.position);
+      // The player comes in from the airlock before the room. The station has none.
+      current = Math.min(airlocks.length - 1, Math.max(0, index - 1));
       lightAirlock(airlocks[current].middleZ);
       if (light) scene.environmentIntensity = light;
     },

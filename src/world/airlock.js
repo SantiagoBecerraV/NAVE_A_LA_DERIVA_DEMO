@@ -33,43 +33,55 @@ export function addDoorWall({ plate, block, materials }, width, height, z, holes
   for (const side of [-1, 1]) block((side * (DOOR_WIDTH + sideWidth)) / 2, z, sideWidth, WALL);
 }
 
+// How most doors look from their room: orange, with safety lines. Another design has the same three things.
+const safetyDoor = {
+  colors: { closed: COLORS.red, open: COLORS.green },
+  // Returns the light that shows if the door is open.
+  addFrame({ box, panel, lamp, materials }, z, side) {
+    for (const x of [-1.13, 1.13]) {
+      box([0.24, 2.62, 0.16], materials.orange, [x, 1.31, z + side * 0.18]);
+      panel([0.12, 2.3], materials.hazard, [x, 1.25, z + side * 0.265], [0, side === 1 ? 0 : Math.PI, 0]);
+    }
+    box([2.5, 0.22, 0.18], materials.orange, [0, 2.52, z + side * 0.18]);
+    return lamp(new THREE.BoxGeometry(1.9, 0.07, 0.05), COLORS.red, [0, 2.52, z + side * 0.28]);
+  },
+  addFace({ box, panel, pipe, materials }, leaf, half, face) {
+    box([0.72, 0.66, 0.03], materials.petrol, [half * 0.04, 0.62, face * 0.09], undefined, leaf);
+    box([0.72, 0.5, 0.03], materials.petrol, [half * 0.04, -0.78, face * 0.09], undefined, leaf);
+    panel([DOOR_WIDTH / 2 - 0.01, 0.3], materials.hazard, [0, -0.12, face * 0.092], [0, face === 1 ? 0 : Math.PI, 0], leaf);
+    pipe(0.025, 0.7, materials.steel, [-half * 0.38, 0.6, face * 0.13], undefined, leaf);
+  },
+};
+
 // The frame goes on the side of the room: 1 looks back (to the start of the ship) and -1 looks forward.
-function createDoor({ box, panel, pipe, lamp, block, materials }, scene, colliders, z, side, play) {
+export function createDoor(builder, scene, colliders, z, side, play, design = safetyDoor) {
+  const { box, block, materials } = builder;
   // Level with the wall on both sides, so the player does not get caught in the frame.
   const barrier = block(0, z, DOOR_WIDTH, WALL);
-  const turn = side === 1 ? 0 : Math.PI;
 
   box([DOOR_WIDTH, 0.04, WALL + 0.02], materials.dark, [0, -0.012, z]); // threshold
-  for (const x of [-1.13, 1.13]) {
-    box([0.24, 2.62, 0.16], materials.orange, [x, 1.31, z + side * 0.18]);
-    panel([0.12, 2.3], materials.hazard, [x, 1.25, z + side * 0.265], [0, turn, 0]);
-  }
-  box([2.5, 0.22, 0.18], materials.orange, [0, 2.52, z + side * 0.18]);
-  const light = lamp(new THREE.BoxGeometry(1.9, 0.07, 0.05), COLORS.red, [0, 2.52, z + side * 0.28]);
+  const light = design.addFrame(builder, z, side);
 
   const leaves = [-1, 1].map((half) => {
     const leaf = new THREE.Group();
     leaf.userData.moves = true;
     leaf.position.set((half * DOOR_WIDTH) / 4, DOOR_HEIGHT / 2, z);
     box([DOOR_WIDTH / 2, DOOR_HEIGHT, 0.18], materials.enamel, [0, 0, 0], undefined, leaf);
-    for (const face of [-1, 1]) {
-      box([0.72, 0.66, 0.03], materials.petrol, [half * 0.04, 0.62, face * 0.09], undefined, leaf);
-      box([0.72, 0.5, 0.03], materials.petrol, [half * 0.04, -0.78, face * 0.09], undefined, leaf);
-      panel([DOOR_WIDTH / 2 - 0.01, 0.3], materials.hazard, [0, -0.12, face * 0.092], [0, face === 1 ? 0 : Math.PI, 0], leaf);
-      pipe(0.025, 0.7, materials.steel, [-half * 0.38, 0.6, face * 0.13], undefined, leaf);
-    }
+    // From a hallway, all of them look the same.
+    for (const face of [-1, 1]) (face === side || design.isDouble ? design : safetyDoor).addFace(builder, leaf, half, face);
     scene.add(leaf);
     return leaf;
   });
 
   let progress = 0; // from 0 (closed) to 1 (open)
   let target = 0;
+  setOpen(0);
 
   function setOpen(value) {
     progress = value;
     leaves[0].position.x = -DOOR_WIDTH / 4 - (progress * DOOR_WIDTH) / 2;
     leaves[1].position.x = DOOR_WIDTH / 4 + (progress * DOOR_WIDTH) / 2;
-    light.material.color.set(progress > 0 ? COLORS.green : COLORS.red);
+    light.material.color.set(progress > 0 ? design.colors.open : design.colors.closed);
   }
 
   return {
@@ -119,7 +131,7 @@ export function createAirlock(scene, colliders, materials, startZ, design, space
   const chamberZ = endZ + hallway.chamber;
 
   const entry = createDoor(builder, group, colliders, startZ - WALL / 2, 1, play);
-  const exit = createDoor(builder, group, colliders, endZ - WALL / 2, -1, play);
+  const exit = createDoor(builder, group, colliders, endZ - WALL / 2, -1, play, design.exitDoor);
   addEnd(builder, hallway.startZ - 0.005, hallway.outline, -1);
   addEnd(builder, endZ + 0.005, hallway.outline, 1);
   colliders.push(...getWalls(hallway));

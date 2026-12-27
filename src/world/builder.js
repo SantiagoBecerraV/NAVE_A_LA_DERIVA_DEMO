@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFloorTexture, createGlowTexture, createHazardTexture, createHullTexture, createLabelTexture } from './textures.js';
+import {
+  createDeckTexture,
+  createFloorTexture,
+  createGlowTexture,
+  createHazardTexture,
+  createHullTexture,
+  createLabelTexture,
+  createQuiltTexture,
+  createWoodTexture,
+} from './textures.js';
 
 export const COLORS = {
   red: 0xff3b30,
@@ -15,6 +24,12 @@ function createMaterials() {
   const floor = createFloorTexture();
   const hazard = createHazardTexture();
   hazard.repeat.set(4, 4);
+  const quilt = createQuiltTexture();
+  quilt.repeat.set(0.7, 0.7);
+  const deck = createDeckTexture();
+  deck.repeat.set(0.55, 0.32);
+  const wood = createWoodTexture();
+  wood.repeat.set(0.5, 0.5);
   const metal = (color, options) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.45, ...options });
 
   return {
@@ -29,6 +44,12 @@ function createMaterials() {
     orange: metal(0xd9601f, { metalness: 0.15 }),
     cloth: metal(0x35606b, { metalness: 0, roughness: 0.95 }),
     hazard: metal(0xffffff, { map: hazard, metalness: 0.1 }),
+    // The elegant ones, for the bridge and the station
+    quilt: metal(0xd8c7a4, { map: quilt, bumpMap: quilt, bumpScale: 3, metalness: 0, roughness: 0.8 }),
+    deck: metal(0x3d5674, { map: deck, bumpMap: deck, bumpScale: 1, metalness: 0.2 }),
+    wood: metal(0xffffff, { map: wood, metalness: 0, roughness: 0.6 }),
+    navy: metal(0x16293f, { metalness: 0.25, roughness: 0.4 }),
+    brass: metal(0xc08a45, { metalness: 0.8, roughness: 0.3 }),
     glass: new THREE.MeshStandardMaterial({
       color: 0x9fd4e6,
       transparent: true,

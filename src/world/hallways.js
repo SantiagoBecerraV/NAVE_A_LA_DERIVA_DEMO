@@ -1,5 +1,6 @@
 // The hallways after each room. Each one has its own shape, light and way to clean the player.
 import * as THREE from 'three';
+import { bridgeDoor } from './bridgeDoor.js';
 import { COLORS } from './builder.js';
 import { createContainer } from './container.js';
 import { createImpact } from './impact.js';
@@ -355,5 +356,6 @@ export const HALLWAYS = [
     steam: 1.2,
     color: 0xe6f4ff,
     build: buildGlass,
+    exitDoor: bridgeDoor,
   },
 ];

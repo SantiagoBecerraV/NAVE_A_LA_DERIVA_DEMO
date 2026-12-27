@@ -102,7 +102,7 @@ export function createGameSounds({ playNoise, playTone }) {
       playTone('sawtooth', 100, { to: 70, loudness: 0.06, attack: 0.005, seconds: 0.22 });
     },
 
-    // Level 4. Its other sounds are recordings, in cargoSounds.js.
+    // Level 4. Its other sounds are recordings, in recordings.js.
     clawCloses() {
       playNoise('bandpass', 2500, { to: 1300, loudness: 0.28, attack: 0.04, seconds: 0.5 });
       playTone('triangle', 240, { to: 130, loudness: 0.12, attack: 0.05, seconds: 0.55 });
@@ -164,6 +164,9 @@ export function createGameSounds({ playNoise, playTone }) {
       for (const note of [523, 811, 1247]) playTone('sine', note, { loudness: 0.07, attack: 0.002, seconds: 1.2, delay: 0.5 });
       for (const delay of [0.82, 1.05, 1.5]) playClunk(delay, 0.35);
     },
+    // Level 5 and the ending
+    countdown: () => playTone('triangle', 523, { loudness: 0.3, attack: 0.005, seconds: 0.45, hold: 0.12 }),
+    earth: () => playNotes([392, 523, 659, 784, 1047], { gap: 0.42, loudness: 0.13, seconds: 3.2 }),
     refilled: () => playNotes([523, 784], { gap: 0.18, loudness: 0.16, seconds: 1 }),
 
     // Player

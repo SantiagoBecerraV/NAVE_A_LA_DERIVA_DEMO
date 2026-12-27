@@ -1,0 +1,144 @@
+import * as THREE from 'three';
+
+// Materials for the things outside the ship. The sun lights them, and the lamps of the ship do not.
+export const SUN = new THREE.Vector3(0.75, 0.45, 0.5).normalize();
+
+const VERTEX = `
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vWorld;
+  varying vec3 vPlace; // on the object itself, so its drawing turns with it
+  void main() {
+    vUv = uv;
+    vPlace = position;
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }`;
+
+// "map" is the drawing of the surface and "glow" is what shines at night, like windows. "repeat" is for both.
+export function createSunMaterial({ color = 0xffffff, map, glow, repeat = [1, 1] }) {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    defines: { ...(map && { HAS_MAP: '' }), ...(glow && { HAS_GLOW: '' }) },
+    uniforms: {
+      sun: { value: SUN },
+      color: { value: new THREE.Color(color) },
+      map: { value: map },
+      glow: { value: glow },
+      repeat: { value: new THREE.Vector2(...repeat) },
+    },
+    vertexShader: VERTEX,
+    fragmentShader: `
+      uniform vec3 sun;
+      uniform vec3 color;
+      uniform sampler2D map;
+      uniform sampler2D glow;
+      uniform vec2 repeat;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vWorld;
+      void main() {
+        vec3 eye = normalize(cameraPosition - vWorld);
+        vec3 normal = normalize(gl_FrontFacing ? vNormal : -vNormal);
+        vec3 base = color;
+        #ifdef HAS_MAP
+          base *= texture2D(map, vUv * repeat).rgb;
+        #endif
+        float light = max(dot(normal, sun), 0.0);
+        float shine = pow(max(dot(reflect(-sun, normal), eye), 0.0), 30.0) * 0.3;
+        float edge = pow(1.0 - max(dot(normal, eye), 0.0), 3.0); // a little blue light of the sky
+        vec3 result = base * (0.1 + light * 1.1) + shine + edge * vec3(0.05, 0.09, 0.14);
+        #ifdef HAS_GLOW
+          result += texture2D(glow, vUv * repeat).rgb;
+        #endif
+        gl_FragColor = vec4(result, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+// Random soft spots, from 0 to 1. "getClouds" adds spots of many sizes.
+export const NOISE = `
+  float getRandom(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1) * 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float getNoise(vec3 p) {
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 o = vec2(0.0, 1.0);
+    return mix(
+      mix(mix(getRandom(cell), getRandom(cell + o.yxx), f.x), mix(getRandom(cell + o.xyx), getRandom(cell + o.yyx), f.x), f.y),
+      mix(mix(getRandom(cell + o.xxy), getRandom(cell + o.yxy), f.x), mix(getRandom(cell + o.xyy), getRandom(cell + o.yyy), f.x), f.y),
+      f.z);
+  }
+  float getClouds(vec3 p) {
+    float value = 0.0;
+    float size = 0.5;
+    for (int i = 0; i < 5; i++) {
+      value += size * getNoise(p);
+      p = p * 2.03 + 7.1;
+      size *= 0.5;
+    }
+    return value;
+  }`;
+
+// A small planet of three colors: valleys, land and mountains. "spots" says how many there are in each direction:
+// with a big number in the middle, they look like the bands of a gas planet.
+export function createWorldMaterial([valley, land, mountain], spots) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      valley: { value: new THREE.Color(valley) },
+      land: { value: new THREE.Color(land) },
+      mountain: { value: new THREE.Color(mountain) },
+      spots: { value: new THREE.Vector3(...spots) },
+    },
+    vertexShader: VERTEX,
+    fragmentShader: `
+      uniform vec3 valley;
+      uniform vec3 land;
+      uniform vec3 mountain;
+      uniform vec3 spots;
+      varying vec3 vNormal;
+      varying vec3 vWorld;
+      varying vec3 vPlace;
+      ${NOISE}
+      void main() {
+        vec3 place = normalize(vPlace);
+        float height = getClouds(place * spots + getNoise(place * 3.0) * 0.8 + 4.0);
+        vec3 color = mix(valley, land, smoothstep(0.38, 0.5, height));
+        color = mix(color, mountain, smoothstep(0.54, 0.68, height));
+        vec3 normal = normalize(vNormal);
+        float light = 0.35 + 0.75 * max(dot(normal, normalize(vec3(0.4, 0.8, 0.6))), 0.0);
+        float edge = pow(1.0 - max(dot(normal, normalize(cameraPosition - vWorld)), 0.0), 2.5);
+        gl_FragColor = vec4(color * light + edge * mountain * 0.6, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+// Something made of light: bright edges and thin lines that go up. "time" moves the lines.
+export function createHologramMaterial(color) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: { color: { value: new THREE.Color(color) }, time: { value: 0 } },
+    vertexShader: VERTEX,
+    fragmentShader: `
+      uniform vec3 color;
+      uniform float time;
+      varying vec3 vNormal;
+      varying vec3 vWorld;
+      void main() {
+        float edge = 1.0 - abs(dot(normalize(vNormal), normalize(cameraPosition - vWorld)));
+        float lines = 0.72 + 0.28 * sin(vWorld.y * 420.0 - time * 5.0);
+        gl_FragColor = vec4(color * lines * (0.04 + 0.6 * edge * edge), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}

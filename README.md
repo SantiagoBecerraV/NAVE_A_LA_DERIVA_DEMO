@@ -21,7 +21,9 @@ Repara las tres averías de cada sala, en orden, y cruza la salida antes de qued
 2. **Reactor:** arreglos y ciclos (`for`, `while`).
 3. **Taller del robot:** funciones (parámetros y `return`).
 4. **Bodega de carga:** objetos y sus propiedades. El fondo está abierto al espacio y se cruza sobre contenedores.
-5. **Puente de mando:** todo lo anterior mezclado. Es el último nivel: no tiene salida, la historia termina al arrancar los motores.
+5. **Puente de mando:** todo lo anterior mezclado. Es el último nivel: no tiene salida, al arrancar los motores la nave llega a la estación espacial.
+
+En la estación hay un tablero con el tiempo de toda la partida (cuenta los intentos fallidos, pero no las pausas) y dos botones: **Jugar de nuevo** y **Terminar juego**, que muestra el viaje de regreso a la Tierra.
 
 Para empezar directamente en otro nivel, cambia el número al final de `http://localhost:5173/?nivel=2`.
 
@@ -30,9 +32,9 @@ Para empezar directamente en otro nivel, cambia el número al final de `http://l
 - **WASD:** caminar
 - **Mouse:** mirar
 - **Shift:** correr mientras lo mantienes, hasta que se acaba la energía. En el pasillo entre los niveles 2 y 3 no se puede correr
-- **E:** usar una terminal cercana
+- **E:** usar una terminal o un botón cercano
 - **Esc:** pausar y ajustar la sensibilidad del mouse y el volumen
-- **Espacio:** saltar la escena inicial
+- **Espacio:** saltar las escenas
 
 ## Comprobaciones
 
@@ -47,7 +49,7 @@ Las cinco frases de la escena inicial se crearon con [ElevenLabs](https://eleven
 
 Los pasos (`src/sound/steps.wav`) también son de ElevenLabs, con el modelo `eleven_text_to_sound_v3`. Son ocho pisadas recortadas de una misma toma.
 
-Con ese mismo modelo se grabaron los ocho sonidos de metal de la bodega de carga (`src/sound/cargo`): motor, cadena, cabrestante, golpes y crujidos. `src/sound/cargoSounds.js` los mezcla.
+Con ese mismo modelo se grabaron los ocho sonidos de metal de la bodega de carga (`src/sound/cargo`): motor, cadena, cabrestante, golpes y crujidos. También los cinco del final (`src/sound/flight`): motores, propulsores, acople, botón y máquinas. `src/sound/recordings.js` los mezcla.
 
 El sonido de robot, de altavoz y de pasillo se hace con código en `src/sound/speaker.js`.
 

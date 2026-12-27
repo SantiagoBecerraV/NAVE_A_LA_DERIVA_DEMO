@@ -74,7 +74,7 @@ export const EVENTS = [
   ...LINES.map(({ from, id }) => ({ time: from, name: 'voice', id })),
 ];
 
-function follow(track, time) {
+export function follow(track, time) {
   const next = track.findIndex(([rowTime]) => rowTime > time);
   if (next === 0) return track[0].slice(1);
   if (next === -1) return track.at(-1).slice(1);

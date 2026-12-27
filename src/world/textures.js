@@ -587,3 +587,324 @@ export function createBlueprintTexture() {
     }
   });
 }
+
+// Soft panels with seams and buttons, for the walls of the bridge
+export function createQuiltTexture() {
+  return makeTexture(512, 512, (context, width, height) => {
+    context.fillStyle = '#e6dac2';
+    context.fillRect(0, 0, width, height);
+    const [halfX, halfY] = [64, 128];
+    for (let row = -1; row <= 4; row++) {
+      for (let column = -1; column <= 8; column++) {
+        if ((row + column) % 2) continue;
+        const [x, y] = [column * halfX, row * halfY];
+        const light = context.createRadialGradient(x, y, 6, x, y, 120);
+        light.addColorStop(0, '#fbf3e2');
+        light.addColorStop(1, '#b9a888');
+        context.fillStyle = light;
+        context.beginPath();
+        context.moveTo(x, y - halfY);
+        context.lineTo(x + halfX, y);
+        context.lineTo(x, y + halfY);
+        context.lineTo(x - halfX, y);
+        context.closePath();
+        context.fill();
+        context.strokeStyle = '#8d7c5e';
+        context.lineWidth = 3;
+        context.stroke();
+        context.fillStyle = '#a8703f'; // copper button
+        for (const [buttonX, buttonY] of [[x + halfX, y], [x, y + halfY]]) {
+          context.beginPath();
+          context.arc(buttonX, buttonY, 7, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+    }
+  });
+}
+
+// Floor of the bridge: six-sided tiles
+export function createDeckTexture() {
+  return makeTexture(512, 887, (context, width, height) => {
+    context.fillStyle = '#93a3b8';
+    context.fillRect(0, 0, width, height);
+    const radius = width / 6;
+    const stepY = (radius * Math.sqrt(3)) / 2;
+    for (let row = -1; row <= 13; row++) {
+      for (let column = -1; column <= 3; column++) {
+        const x = column * radius * 3 + (row % 2 ? radius * 1.5 : 0);
+        const y = (row * height) / 12;
+        const tone = 150 + ((row * 7 + column * 13 + 40) % 5) * 11;
+        context.fillStyle = `rgb(${tone - 12}, ${tone}, ${tone + 14})`;
+        context.beginPath();
+        for (let i = 0; i < 6; i++) context.lineTo(x + Math.cos((i * Math.PI) / 3) * (radius - 3), y + Math.sin((i * Math.PI) / 3) * (stepY - 3));
+        context.fill();
+      }
+    }
+    addDirt(context, width, height, 500);
+  });
+}
+
+// The glass of the map table: circles, directions and marks
+export function createTableTexture() {
+  return makeTexture(1024, 1024, (context, width) => {
+    const middle = width / 2;
+    context.fillStyle = '#04121c';
+    context.fillRect(0, 0, width, width);
+    context.translate(middle, middle);
+    context.strokeStyle = '#4fb4d8';
+    for (let radius = 90; radius <= 500; radius += 82) {
+      context.lineWidth = radius === 500 ? 8 : 2;
+      context.beginPath();
+      context.arc(0, 0, radius, 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.fillStyle = '#8fdcf5';
+    context.font = `600 26px ${FONT}`;
+    context.textAlign = 'center';
+    for (let i = 0; i < 72; i++) {
+      context.save();
+      context.rotate((i / 72) * Math.PI * 2);
+      const isLong = i % 6 === 0;
+      context.fillRect(-1, -498, isLong ? 4 : 2, isLong ? 34 : 16);
+      if (isLong) {
+        context.fillText(String(i * 5).padStart(3, '0'), 0, -436);
+        context.globalAlpha = 0.3;
+        context.fillRect(-1, -418, 2, 330);
+      }
+      context.restore();
+    }
+  });
+}
+
+const CONSOLE_COLORS = {
+  energy: { line: '#ffc24a', background: '#1c1304' },
+  course: { line: '#74d3f5', background: '#041820' },
+  engines: { line: '#ff8a4c', background: '#200b04' },
+};
+
+// What each terminal of the bridge draws at the left of its screen: a square of 380 x 380
+const CONSOLE_DRAWINGS = {
+  energy(context) {
+    [0.9, 0.35, 0.75, 0.2, 1].forEach((charge, i) => {
+      const x = 14 + i * 74;
+      context.strokeRect(x, 40, 54, 300);
+      context.fillRect(x + 14, 26, 26, 12);
+      context.globalAlpha = charge < 0.5 ? 0.35 : 0.9;
+      context.fillRect(x + 8, 332 - 284 * charge, 38, 284 * charge);
+      context.globalAlpha = 1;
+    });
+  },
+  course(context) {
+    for (const radius of [60, 115, 170]) {
+      context.beginPath();
+      context.arc(190, 190, radius, 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.fillRect(20, 188, 340, 3);
+    context.fillRect(188, 20, 3, 340);
+    context.globalAlpha = 0.3;
+    context.beginPath();
+    context.moveTo(190, 190);
+    context.arc(190, 190, 170, -1.3, -0.5);
+    context.fill();
+    context.globalAlpha = 1;
+    for (const [x, y] of [[262, 118], [96, 150], [236, 300]]) {
+      context.beginPath();
+      context.arc(x, y, 11, 0, Math.PI * 2);
+      context.fill();
+    }
+  },
+  engines(context) {
+    context.beginPath(); // a rocket
+    context.moveTo(190, 14);
+    context.bezierCurveTo(262, 90, 252, 190, 244, 262);
+    context.lineTo(300, 330);
+    context.lineTo(238, 312);
+    context.lineTo(142, 312);
+    context.lineTo(80, 330);
+    context.lineTo(136, 262);
+    context.bezierCurveTo(128, 190, 118, 90, 190, 14);
+    context.stroke();
+    context.beginPath();
+    context.arc(190, 142, 26, 0, Math.PI * 2);
+    context.stroke();
+    for (const x of [158, 190, 222]) context.fillRect(x - 9, 322, 18, 44);
+  },
+};
+
+export function createBridgeScreenTexture(kind, title, state) {
+  const { line, background } = CONSOLE_COLORS[kind];
+  const { status, action } = SCREENS[state];
+  return makeTexture(1152, 460, (context, width, height) => {
+    context.fillStyle = state === 'repaired' ? '#06170c' : background;
+    context.fillRect(0, 0, width, height);
+    if (state !== 'off') {
+      const color = state === 'repaired' ? '#7ee08c' : line;
+      context.fillStyle = color;
+      context.strokeStyle = color;
+      context.globalAlpha = 0.14;
+      for (let x = 0; x < width; x += 46) context.fillRect(x, 0, 2, height);
+      for (let y = 0; y < height; y += 46) context.fillRect(0, y, width, 2);
+      context.globalAlpha = 1;
+      context.lineWidth = 6;
+      context.save();
+      context.translate(40, 40);
+      CONSOLE_DRAWINGS[kind](context);
+      context.restore();
+      context.fillRect(470, 48, 4, height - 96);
+      context.textBaseline = 'middle';
+      context.fillRect(510, 48, 300, 74);
+      context.fillStyle = background;
+      context.font = `700 50px ${FONT}`;
+      context.fillText(status, 532, 88, 256);
+      context.fillStyle = '#f6efdf';
+      context.font = `600 88px ${FONT}`;
+      context.fillText(title, 510, 220, width - 550);
+      context.fillStyle = color;
+      context.font = `400 50px ${FONT}`;
+      context.fillText(action, 510, 372, width - 550);
+    }
+    context.fillStyle = 'rgba(0, 0, 0, 0.2)'; // lines of an old monitor
+    for (let y = 0; y < height; y += 6) context.fillRect(0, y, width, 2);
+  });
+}
+
+// A round instrument with a needle, and small texts and bars around it. Each number gives a different one.
+export function createGaugeTexture(number) {
+  return makeTexture(256, 256, (context) => {
+    context.fillStyle = '#06121a';
+    context.fillRect(0, 0, 256, 256);
+    context.translate(128, 138);
+    context.lineCap = 'round';
+    context.lineWidth = 12;
+    const value = 0.25 + ((number * 37) % 60) / 100;
+    for (const [color, to] of [['#1d3a46', 1], [['#74d3f5', '#ffc24a', '#7ee08c'][number % 3], value]]) {
+      context.strokeStyle = color;
+      context.beginPath();
+      context.arc(0, 0, 88, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * to));
+      context.stroke();
+    }
+    context.strokeStyle = '#f6efdf';
+    context.lineWidth = 5;
+    context.rotate(Math.PI * (0.8 + 1.4 * value));
+    context.beginPath();
+    context.moveTo(-14, 0);
+    context.lineTo(70, 0);
+    context.stroke();
+  });
+}
+
+// Bright letters without background
+export function createGlowTextTexture(text, color, ratio = 1) {
+  return makeTexture(Math.round(256 * ratio), 256, (context, width, height) => {
+    context.font = `700 200px ${FONT}`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.shadowColor = color;
+    context.shadowBlur = 26;
+    context.fillStyle = color;
+    for (let i = 0; i < 2; i++) context.fillText(text, width / 2, height / 2 + 12, width - 40);
+  });
+}
+
+// Blue solar cells
+export function createSolarTexture() {
+  return makeTexture(256, 256, (context, width, height) => {
+    context.fillStyle = '#c9d2d8';
+    context.fillRect(0, 0, width, height);
+    for (let x = 0; x < 4; x++) {
+      for (let y = 0; y < 4; y++) {
+        context.fillStyle = ['#2c5cb8', '#3568c8', '#254f9f'][(x * 3 + y) % 3];
+        context.fillRect(x * 64 + 3, y * 64 + 3, 58, 58);
+        context.fillStyle = 'rgba(160, 195, 255, 0.35)';
+        context.fillRect(x * 64 + 31, y * 64 + 3, 2, 58);
+      }
+    }
+  });
+}
+
+// Wooden floor
+export function createWoodTexture() {
+  return makeTexture(1024, 1024, (context, width, height) => {
+    for (let row = 0; row < 8; row++) {
+      for (let board = -1; board < 3; board++) {
+        const x = board * 420 + (row % 3) * 150;
+        const tone = Math.random() * 26;
+        context.fillStyle = `rgb(${196 + tone}, ${152 + tone}, ${106 + tone * 0.8})`;
+        context.fillRect(x, row * 128, 420, 128);
+        context.fillStyle = 'rgba(70, 40, 16, 0.55)';
+        context.fillRect(x, row * 128, 3, 128);
+        context.fillRect(x, row * 128, 420, 3);
+      }
+    }
+    for (let i = 0; i < 1500; i++) {
+      context.fillStyle = `rgba(90, 52, 20, ${Math.random() * 0.13})`;
+      context.fillRect(Math.random() * width, Math.random() * height, 40 + Math.random() * 220, 1 + Math.random() * 2);
+    }
+  });
+}
+
+// The board of the last room. Each row is a level and its time.
+export function createScoreTexture(rows, total) {
+  return makeTexture(1536, 768, (context, width, height) => {
+    context.fillStyle = 'rgba(8, 34, 46, 0.9)';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#74d3f5';
+    context.fillRect(0, 0, width, 10);
+    context.textBaseline = 'middle';
+    context.font = `700 66px ${FONT}`;
+    context.fillText('Tu partida', 70, 92);
+    context.font = `400 50px ${FONT}`;
+    rows.forEach(({ name, time }, i) => {
+      const y = 206 + i * 104;
+      context.fillStyle = 'rgba(116, 211, 245, 0.12)';
+      if (i % 2 === 0) context.fillRect(50, y - 48, 850, 96);
+      context.fillStyle = '#f6efdf';
+      context.textAlign = 'left';
+      context.fillText(name, 80, y, 590);
+      context.textAlign = 'right';
+      context.fillText(time, 870, y);
+    });
+    context.textAlign = 'center';
+    context.fillStyle = '#ffc24a';
+    context.font = `400 58px ${FONT}`;
+    context.fillText('Tiempo total', 1220, 270);
+    context.font = `700 220px ${FONT}`;
+    context.fillText(total, 1220, 430, 560);
+  });
+}
+
+// White plates of the ships and the station, seen from outside
+export function createPlatesTexture() {
+  return makeTexture(512, 512, (context, width, height) => {
+    for (let row = 0; row < 8; row++) {
+      for (let x = 0; x < width; ) {
+        const length = 64 * (1 + ((row * 5 + x / 64) % 3));
+        const tone = 205 + ((row * 31 + x) % 50);
+        context.fillStyle = `rgb(${tone}, ${tone}, ${tone})`;
+        context.fillRect(x, row * 64, length, 64);
+        context.strokeStyle = 'rgba(40, 52, 60, 0.75)';
+        context.lineWidth = 3;
+        context.strokeRect(x, row * 64, length, 64);
+        x += length;
+      }
+    }
+    addDirt(context, width, height, 900);
+  });
+}
+
+// Lit windows of the station on black: the material adds them to its color.
+export function createWindowsTexture() {
+  return makeTexture(256, 256, (context, width, height) => {
+    context.fillStyle = '#000000';
+    context.fillRect(0, 0, width, height);
+    for (const y of [20, 58, 112, 150, 206]) {
+      for (let i = 0; i < 8; i++) {
+        if ((i * 5 + y) % 7 === 0) continue; // somebody turned it off
+        context.fillStyle = ['#ffd58a', '#ffe9bd', '#bfe4ff'][(i + y) % 3];
+        context.fillRect(10 + i * 32, y, 14, 18);
+      }
+    }
+  });
+}

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { SUN } from './sunlight.js';
 import { createNebulaTexture, createPlanetTexture, createRingTexture } from './textures.js';
 
 const STARS = 7000;
-const ROCKS = 110;
-const ROCKS_LENGTH = 260; // meters from the first rock to the last one
+const ROCKS = 160;
+const ROCKS_LENGTH = 380; // meters from the first rock to the last one
+const ROCKS_FADE = 90; // meters at both ends where the rocks grow from nothing, so they never appear suddenly
 const ROCK_SPEED = 5;
-const SUN = new THREE.Vector3(0.75, 0.45, 0.5).normalize();
 const PLANET_POSITION = new THREE.Vector3(-150, 14, -92);
 // The rock that hits the ship goes in a straight line to the front right window.
 const CRASH_START = new THREE.Vector3(96, 7, -38);
@@ -127,13 +128,24 @@ function createRocks() {
     };
   });
   const model = new THREE.Object3D();
+  const half = ROCKS_LENGTH / 2;
 
-  function update(time) {
+  let lastWay = Infinity; // when the ship flies away, the rocks that end their way after this do not come back
+
+  // "middle" is where the player is: the rocks come from far in front of that place.
+  // "flight" is the meters that the ship moved with its engines, or null.
+  function update(time, middle = 0, flight = null) {
+    const way = time * ROCK_SPEED + (flight ?? 0) - middle;
+    if (flight === null) lastWay = Infinity;
+    else if (lastWay === Infinity) lastWay = way;
     rocks.forEach(({ x, y, z, size, spin }, i) => {
       // After the last meter, the rock starts again from the front.
-      model.position.set(x, y, ((z + time * ROCK_SPEED) % ROCKS_LENGTH) - ROCKS_LENGTH / 2);
+      const place = THREE.MathUtils.euclideanModulo(z + way, ROCKS_LENGTH) - half;
+      const isGone = Math.floor((z + way) / ROCKS_LENGTH) > Math.floor((z + lastWay) / ROCKS_LENGTH);
+      const fade = isGone ? 0 : THREE.MathUtils.smoothstep(half - Math.abs(place), 0, ROCKS_FADE);
+      model.position.set(x, y, middle + place);
       model.rotation.set(time * spin, i, time * spin * 0.6);
-      model.scale.setScalar(size);
+      model.scale.setScalar(size * fade);
       model.updateMatrix();
       mesh.setMatrixAt(i, model.matrix);
     });
@@ -165,16 +177,27 @@ export function createSpace(scene) {
   crashRock.visible = false;
   scene.add(view, rocks.mesh, crashRock);
   let planetSize = 1;
+  let rocksMiddle = 0;
+  let flight = null;
   const planetTurn = new THREE.Quaternion(); // what puts the planet in its place
 
   return {
     // The direction where the player sees the planet, or nothing for the side windows of the first room.
     // With a size of more than 1 it is closer.
     setPlanet(direction = PLANET_POSITION, size = 1) {
+      planet.visible = true;
       planetSize = size;
       const from = PLANET_POSITION.clone().normalize();
       planetTurn.setFromUnitVectors(from, direction.clone().normalize());
       view.quaternion.copy(planetTurn);
+      view.position.set(0, 0, 0);
+    },
+    // Puts the sky around the camera, so everything there looks very far.
+    follow(place) {
+      view.position.copy(place);
+    },
+    hidePlanet() {
+      planet.visible = false;
     },
     // The ship turns to the right, so everything far away goes to the left. The angle is in radians.
     // It goes around the place of the player (z), or the ring of the planet would cross the room.
@@ -183,6 +206,16 @@ export function createSpace(scene) {
       const center = new THREE.Vector3(0, 0, z);
       view.quaternion.setFromAxisAngle(up, angle).multiply(planetTurn);
       view.position.copy(center).sub(center.clone().applyAxisAngle(up, angle));
+    },
+    // The rocks pass around this place (z). Without a place, there are no rocks.
+    setRocks(middle) {
+      rocks.mesh.visible = middle !== undefined;
+      rocksMiddle = middle;
+      flight = null;
+    },
+    // The meters that the ship moved with its engines. The rocks stay behind and no more of them come.
+    setFlight(meters) {
+      flight = meters;
     },
     // From 0 (far) to 1 (at the window). At both ends it is not visible.
     setRock(progress, from = CRASH_START, to = CRASH_END) {
@@ -195,7 +228,7 @@ export function createSpace(scene) {
       planet.position.copy(PLANET_POSITION).multiplyScalar((1 - level * 0.4) / planetSize);
     },
     update(time) {
-      rocks.update(time);
+      rocks.update(time, rocksMiddle, flight);
       space.rotation.x = Math.sin(time * 0.03) * 0.09;
       space.rotation.z = Math.sin(time * 0.021) * 0.05;
     },
