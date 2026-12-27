@@ -2,7 +2,7 @@
 // doors of the last level and its ending.
 // Each sound has one or more layers. "from" is where the recording starts and "delay" is the wait, in seconds.
 // With a "rate" of less than 1 it is slower and deeper, so it sounds heavier. "highest" takes out the high part.
-// These last as long as each movement: the crane, and a screen of the bridge.
+// These last as long as each movement: the crane, and a screen and the chair of the bridge.
 const MOVEMENTS = {
   craneMoves: [{ clip: 'motor', from: 0.4, rate: 0.8, loudness: 8 }],
   craneGoesDown: [
@@ -11,6 +11,7 @@ const MOVEMENTS = {
   ],
   craneLifts: [{ clip: 'winch', from: 0.1, rate: 0.82, loudness: 1.2 }],
   screenDown: [{ clip: 'motor', from: 0.4, rate: 1.5, loudness: 4 }],
+  chairMoves: [{ clip: 'motor', from: 1, rate: 1.9, loudness: 2.6, highest: 2400 }],
 };
 const HITS = {
   containerLands: [
@@ -43,6 +44,8 @@ const FLIGHT = {
   stationDoor: [{ clip: 'release', from: 0.05, rate: 1.25, loudness: 0.5 }, { clip: 'machines', from: 3, rate: 1.4, loudness: 1.8 }],
   stationDoorCloses: [{ clip: 'docking', from: 2.6, rate: 1.4, loudness: 1.3, highest: 3000 }],
   press: [{ clip: 'press', from: 0, loudness: 1.5 }],
+  sit: [{ clip: 'press', from: 0, rate: 0.5, loudness: 1.6, highest: 900 }],
+  chairStops: [{ clip: 'release', from: 0.05, rate: 1.7, loudness: 0.22 }],
   undock: [{ clip: 'docking', from: 1.4, rate: 1.25, loudness: 0.9 }],
   shuttle: [{ clip: 'engines', from: 0.1, rate: 1.35, loudness: 2.2 }],
   travel: [{ clip: 'engines', from: 1.5, rate: 1.7, loudness: 2, highest: 5000 }],

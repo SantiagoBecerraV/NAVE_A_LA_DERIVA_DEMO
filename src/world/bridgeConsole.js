@@ -122,7 +122,7 @@ function addLevers({ add, box, pipe, materials }, desk) {
     const curve = (width, size, material, x, from = -0.95, to = 0.95) =>
       add(new THREE.CylinderGeometry(size, size, width, 40, 1, true, from, to - from).rotateZ(HALF_TURN).rotateX(-HALF_TURN), material, [x, 0, 0], undefined, place);
     box([0.4, 0.09, 0.42], materials.dark, [0, 0.075, 0], undefined, place);
-    for (const x of [-0.17, 0.17]) add(new THREE.CylinderGeometry(radius + 0.006, radius + 0.006, 0.03, 48).rotateZ(HALF_TURN), materials.dark, [x, 0, 0], undefined, place);
+    for (const x of [-0.17, 0.17]) add(new THREE.CylinderGeometry(radius + 0.006, radius + 0.006, 0.03, 48, 1, false, -1.1, 2.2).rotateZ(HALF_TURN).rotateX(-HALF_TURN), materials.dark, [x, 0, 0], undefined, place);
     curve(0.31, radius, scale, 0);
     for (const x of [-0.093, 0.093]) curve(0.02, radius + 0.0015, materials.rubber, x, -0.72, 0.72);
     for (const x of [-0.17, 0.17]) curve(0.006, radius + 0.0085, light, x, -0.8, 0.8);

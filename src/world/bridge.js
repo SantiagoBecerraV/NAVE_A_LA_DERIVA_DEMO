@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { createBridgeComputer } from './bridgeConsole.js';
 import { addHull } from './bridgeHull.js';
-import { getLaunch, LAUNCH_SECONDS, OBSTACLES, TERMINALS, TURN } from './bridgePlan.js';
+import { getLaunch, LAUNCH_SECONDS, OBSTACLES, PILOT, TERMINALS, TURN } from './bridgePlan.js';
 import { COLORS, createBuilder } from './builder.js';
 import { joinMeshes } from './join.js';
 import { createMapTable } from './mapTable.js';
+import { createPilotChair } from './pilotChair.js';
 import { createRepairs } from './repairs.js';
 import { createStation, createStationMaterials } from './station.js';
 import { createGlowTextTexture } from './textures.js';
 
 // Room of level 5, the last one: the bridge, in the nose of the ship. Inside this file, z = 0 is the entrance.
+const SEE_SECONDS = [2.2, 1.6, 0.2]; // that the chair waits after each repair
 const DARK = 0.3; // how much light there is before the first repair
-const PILOT_Z = -9.7;
 const STATION_HEIGHT = 0.27; // radians over the horizon, so the computer does not hide it
 const FLIGHT = 2.6; // the rocks are closer than the station, so they pass faster
 
@@ -19,7 +20,7 @@ const FLIGHT = 2.6; // the rocks are closer than the station, so they pass faste
 function addStation(builder, group) {
   const pivot = new THREE.Group();
   pivot.userData.moves = true;
-  pivot.position.set(0, 1.65, PILOT_Z);
+  pivot.position.set(0, 1.65, PILOT.z);
   group.add(pivot);
   const station = createStation(builder, createStationMaterials());
   pivot.add(station.group);
@@ -53,6 +54,7 @@ export function createBridge(scene, colliders, materials, startZ, titles, space,
   const desks = createBridgeComputer(builder, group, titles);
   desks.forEach((desk) => desk.setState('off'));
   const [, , engineDesk] = desks;
+  const seat = createPilotChair(builder, group, startZ, play);
 
   // The countdown, made of light. From the third terminal, it is between its screen and the ceiling.
   const numbers = [1, 2, 3].map((number) => {
@@ -95,7 +97,7 @@ export function createBridge(scene, colliders, materials, startZ, titles, space,
   let engines = getLaunch(0);
   let isOver = false;
   const { smoothstep } = THREE.MathUtils;
-  const middle = startZ + PILOT_Z;
+  const middle = startZ + PILOT.z;
 
   function setLight(value) {
     for (const { light, strength } of lamps) light.intensity = strength * (DARK + (1 - DARK) * value);
@@ -151,7 +153,12 @@ export function createBridge(scene, colliders, materials, startZ, titles, space,
     group,
     terminals: TERMINALS.map(({ x, z }) => ({ x, z: startZ + z })),
     setTerminal: (index, state) => desks[index].setState(state),
-    repair: repairs.start,
+    seat,
+    repair(index) {
+      repairs.start(index);
+      // To the next computer. After the last one, to the middle, to see the trip.
+      seat.goTo(index + 2, SEE_SECONDS[index]);
+    },
     update: repairs.update,
     animate(time) {
       map.animate(time);

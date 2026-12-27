@@ -83,52 +83,6 @@ function addFloor({ add, materials }) {
   circle(1.9, materials.carpet, 0.018, -9.7);
 }
 
-// The seat of the pilot: a hard shell, cushions of cloth, belts and a stick at each arm
-function addChair({ add, box, pipe, cover, materials }, group) {
-  const { x, z } = CHAIR;
-  const chair = new THREE.Group();
-  chair.position.set(x, 0, z);
-  group.add(chair);
-  // It moves on two rails, over a thick foot.
-  for (const side of [-1, 1]) box([0.05, 0.04, 0.95], materials.steel, [side * 0.2, 0.035, 0.06], undefined, chair);
-  box([0.52, 0.07, 0.5], materials.dark, [0, 0.085, 0.06], undefined, chair);
-  add(new THREE.CylinderGeometry(0.17, 0.24, 0.24, 28), materials.rubber, [0, 0.23, 0.06], undefined, chair);
-  for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.235 - i * 0.017, 0.013, 8, 32), materials.rubber, [0, 0.14 + i * 0.06, 0.06], [HALF_TURN, 0, 0], chair);
-  box([0.66, 0.1, 0.62], materials.shell, [0, 0.385, 0.03], undefined, chair);
-  cover([0.46, 0.13, 0.54], materials.fabric, [0, 0.475, -0.01], [0.06, 0, 0], chair, 0.055);
-  for (const side of [-1, 1]) cover([0.13, 0.18, 0.56], materials.fabric, [side * 0.27, 0.49, -0.01], [0.06, 0, side * -0.3], chair, 0.055);
-
-  // Everything of the back leans together.
-  const back = new THREE.Group();
-  back.position.set(0, 0.44, 0.3);
-  back.rotation.x = 0.18;
-  chair.add(back);
-  const right = [[0.3, 0], [0.37, 0.3], [0.36, 0.55], [0.25, 0.74], [0.19, 0.84], [0.17, 0.99], [0.1, 1.05]];
-  const shell = new THREE.Shape().moveTo(-0.3, 0).lineTo(0.3, 0);
-  shell.splineThru([...right.slice(1), ...right.map(([x, y]) => [-x, y]).reverse()].map((point) => new THREE.Vector2(...point)));
-  const hard = new THREE.ExtrudeGeometry(shell, { depth: 0.06, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3, curveSegments: 40 });
-  add(hard, materials.shell, [0, 0, 0.05], undefined, back);
-  box([0.34, 0.5, 0.03], materials.dark, [0, 0.38, 0.135], undefined, back);
-  for (let i = 0; i < 6; i++) box([0.26, 0.018, 0.012], materials.rubber, [0, 0.24 + i * 0.045, 0.153], undefined, back);
-  for (const y of [0.17, 0.32, 0.47, 0.62]) cover([0.4, 0.145, 0.11], materials.fabric, [0, y, 0.015], undefined, back, 0.045);
-  for (const side of [-1, 1]) cover([0.13, 0.58, 0.17], materials.fabric, [side * 0.26, 0.36, -0.005], [0, side * 0.4, 0], back, 0.055);
-  cover([0.3, 0.19, 0.11], materials.fabric, [0, 0.89, 0.015], undefined, back, 0.045);
-  const belt = new THREE.MeshStandardMaterial({ color: 0xb4511c, roughness: 0.9 });
-  for (const side of [-1, 1]) {
-    box([0.05, 0.6, 0.008], belt, [side * 0.1, 0.4, -0.044], [0, 0, side * 0.09], back);
-    box([0.064, 0.034, 0.014], materials.steel, [side * 0.106, 0.45, -0.049], [0, 0, side * 0.09], back);
-  }
-  pipe(0.036, 0.024, materials.steel, [0, 0.11, -0.05], [HALF_TURN, 0, 0], back);
-  for (const side of [-1, 1]) {
-    box([0.06, 0.3, 0.09], materials.dark, [side * 0.39, 0.52, 0.16], undefined, chair);
-    box([0.085, 0.05, 0.46], materials.dark, [side * 0.42, 0.65, -0.03], undefined, chair);
-    cover([0.075, 0.03, 0.26], materials.rubber, [side * 0.42, 0.685, 0.05], undefined, chair, 0.012);
-    pipe(0.024, 0.02, materials.rubber, [side * 0.42, 0.685, -0.17], undefined, chair);
-    add(new THREE.CapsuleGeometry(0.017, 0.07, 6, 12), materials.rubber, [side * 0.42, 0.745, -0.175], [-0.2, 0, 0], chair);
-    pipe(0.006, 0.01, belt, [side * 0.42, 0.795, -0.187], [-0.2, 0, 0], chair);
-  }
-}
-
 // Two cabinets with instruments at the sides of the entrance, and seats under the first windows
 function addFurniture({ add, box, pipe, cover, label, materials }, group) {
   const place = ({ x, z, turn }) => {
@@ -224,7 +178,6 @@ export function addHull(builder, group) {
   addDoorWall({ ...builder, materials: { ...materials, hull: materials.panels } }, 4.6, 4.5, 0.15);
   addShell(builder);
   addFloor(builder);
-  addChair(builder, group);
   addRails(builder);
   addFurniture(builder, group);
 

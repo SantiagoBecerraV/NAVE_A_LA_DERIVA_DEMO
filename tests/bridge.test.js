@@ -3,7 +3,7 @@ import { bridgePowerPuzzle } from '../src/puzzles/bridgePower.js';
 import { countdownPuzzle } from '../src/puzzles/countdown.js';
 import { nearestStationPuzzle } from '../src/puzzles/nearestStation.js';
 import { getFeedback } from '../src/terminal/getFeedback.js';
-import { DESKS, getLaunch, OBSTACLES, OUTLINE, RIBS, TERMINALS, TURN } from '../src/world/bridgePlan.js';
+import { CHAIR, DESK_WALLS, getLaunch, getRide, OBSTACLES, OUTLINE, PILOT, RIBS, STOPS, TERMINALS, TURN } from '../src/world/bridgePlan.js';
 import { canUse, movePlayer, RUN_SPEED } from '../src/world/movement.js';
 import { expectHint, solve } from './solve.js';
 
@@ -129,15 +129,33 @@ describe('bridge', () => {
     }
   });
 
-  it.each(TERMINALS.map((terminal, i) => ({ ...terminal, turn: DESKS[i].turn })))('the player can go around the table and use the terminal at $x, $z', ({ x, z, turn }) => {
-    // One meter in front of the screen
-    const place = { x: x + Math.sin(turn), z: z + Math.cos(turn) };
-    const way = [{ x: 0, z: -1 }, { x: 3, z: -4.4 }, { x: 1.6, z: -8.2 }, place];
-    const end = way.reduce((position, target) => walk(position, target, OBSTACLES));
-    expect(Math.hypot(end.x - place.x, end.z - place.z)).toBeLessThan(0.31);
-    expect(canUse(end, turn, { x, z })).toBe(true);
-    // From there, the other terminals do not answer.
-    expect(TERMINALS.filter((terminal) => canUse(end, turn, terminal))).toHaveLength(1);
+  it('the player can go around the table and sit in the chair', () => {
+    const end = [{ x: 0, z: -1 }, { x: 3, z: -4.4 }, { x: 0, z: -6.7 }].reduce((position, target) => walk(position, target, OBSTACLES), { x: 0, z: -0.5 });
+    expect(canUse(end, 0, CHAIR)).toBe(true);
+  });
+
+  it.each([1, 2, 3])('from stop %i the player can use only that terminal', (stop) => {
+    const ride = getRide(stop - 1, stop);
+    const { angle, ...place } = ride.getPlace(ride.duration);
+    expect(TERMINALS.map((terminal) => canUse(place, -angle, terminal))).toEqual([1, 2, 3].map((number) => number === stop));
+  });
+
+  it('the chair stays on its rails, turns only in the middle and hits nothing', () => {
+    for (let stop = 1; stop < STOPS.length; stop++) {
+      const ride = getRide(stop - 1, stop);
+      let before = ride.getPlace(0);
+      for (let time = 0; time <= ride.duration; time += 0.02) {
+        const place = ride.getPlace(time);
+        const fromMiddle = Math.hypot(place.x - PILOT.x, place.z - PILOT.z);
+        if (Math.abs(place.angle - before.angle) > 0.0001) expect(fromMiddle).toBeCloseTo(0);
+        // Without jumps
+        expect(Math.hypot(place.x - before.x, place.z - before.z)).toBeLessThan(0.06);
+        for (const { x, z, toX, toZ, radius } of DESK_WALLS) {
+          expect(Math.hypot(place.x - (x + toX) / 2, place.z - (z + toZ) / 2)).toBeGreaterThan(radius + 0.4);
+        }
+        before = place;
+      }
+    }
   });
 
   it('hides the station behind the wall of the door until the ship turns', () => {

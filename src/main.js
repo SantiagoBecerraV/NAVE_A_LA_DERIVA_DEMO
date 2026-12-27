@@ -116,8 +116,10 @@ function showObjective(text) {
 function startNextRepair() {
   const next = LEVELS[level].puzzles[game.repairs];
   if (next) {
-    ship.rooms[level].setTerminal(game.repairs, 'broken');
-    showObjective(`Avería ${game.repairs + 1} de ${TOTAL_REPAIRS}: ${next.title}`);
+    const { seat, setTerminal } = ship.rooms[level];
+    setTerminal(game.repairs, 'broken');
+    const isStanding = seat && !seat.isTaken();
+    showObjective(isStanding ? 'Siéntate en la silla del piloto' : `Avería ${game.repairs + 1} de ${TOTAL_REPAIRS}: ${next.title}`);
   } else if (ship.airlocks[level]) {
     ship.openAirlock(level);
     showObjective('Todo reparado: cruza la salida');
@@ -354,12 +356,25 @@ player.controls.addEventListener('unlock', () => {
 
 // The index of the terminal in front of the player, or -1.
 function findTerminal() {
-  return ship.rooms[room].terminals.findIndex(player.canUse);
+  const { seat, terminals } = ship.rooms[room];
+  if (seat && !seat.isReady()) return -1;
+  return terminals.findIndex(player.canUse);
+}
+
+// The bridge has a chair that takes the player to each terminal.
+function canSit() {
+  const { seat } = ship.rooms[room];
+  return Boolean(seat) && !seat.isTaken() && player.canUse(seat.place);
 }
 
 // On keyup, so the letter "e" is not typed into the editor.
 document.addEventListener('keyup', (event) => {
   if (event.code !== 'KeyE' || !player.controls.isLocked || isWatching()) return;
+  if (canSit()) {
+    ship.rooms[room].seat.sit(camera);
+    startNextRepair();
+    return;
+  }
   const index = findTerminal();
   if (index === -1 || index > game.repairs) return;
   if (room === HALL) {
@@ -445,15 +460,19 @@ function update(elapsed) {
 
   // The ship stops while the game is paused or a terminal is open.
   if (isPlaying) {
-    player.update(seconds, ship.canRun(camera.position.z));
+    const { seat } = ship.rooms[room];
+    if (!seat?.isTaken()) player.update(seconds, ship.canRun(camera.position.z));
+    // Without movement, the chair arrives at once.
+    else if (seat.update(reducedMotion.matches ? 60 : seconds, camera)) renderer.shadowMap.needsUpdate = true;
     if (ship.rooms[room].update?.(seconds, camera.position)) renderer.shadowMap.needsUpdate = true;
     if (room !== HALL) ship.update(seconds, camera.position);
     crossAirlock(seconds);
     showEnergy(player.stamina);
     sound.setReactor(ship.rooms[room].getHum?.(camera.position) ?? SILENCE);
     const index = findTerminal();
-    prompt.hidden = index === -1 || index > game.repairs;
-    promptText.textContent = room === HALL ? HALL_BUTTONS[Math.max(0, index)].text : 'Usar la terminal';
+    const isAtSeat = canSit();
+    prompt.hidden = !isAtSeat && (index === -1 || index > game.repairs);
+    promptText.textContent = isAtSeat ? 'Sentarse' : room === HALL ? HALL_BUTTONS[Math.max(0, index)].text : 'Usar la terminal';
     noPower.hidden = index <= game.repairs;
   }
 
