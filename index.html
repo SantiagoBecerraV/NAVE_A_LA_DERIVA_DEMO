@@ -6,13 +6,13 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Nave a la deriva</title>
     <meta name="description" content="Juego 3D gratis para aprender a programar con JavaScript: escribe código y repara la nave antes de quedarte sin oxígeno." />
-    <!-- The card that LinkedIn and the chats show with the link. They need whole addresses: change them if the page moves. -->
+    <!-- The card that LinkedIn and the chats show with the link. They need whole addresses: see vite.config.js. -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es" />
     <meta property="og:title" content="Nave a la deriva" />
     <meta property="og:description" content="Juego 3D gratis para aprender a programar con JavaScript: escribe código y repara la nave antes de quedarte sin oxígeno." />
-    <meta property="og:url" content="https://santiagobecerrav.github.io/NAVE_A_LA_DERIVA_DEMO/" />
-    <meta property="og:image" content="https://santiagobecerrav.github.io/NAVE_A_LA_DERIVA_DEMO/preview.jpg" />
+    <meta property="og:url" content="%VITE_ADDRESS%/" />
+    <meta property="og:image" content="%VITE_ADDRESS%/preview.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="627" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -56,7 +56,7 @@
       <footer>
         <p class="message" role="alert"></p>
         <button id="back" type="button" class="quiet">Volver</button>
-        <button id="begin" disabled>Preparando la nave…</button>
+        <button id="begin" disabled>Cargando…</button>
       </footer>
     </form>
 

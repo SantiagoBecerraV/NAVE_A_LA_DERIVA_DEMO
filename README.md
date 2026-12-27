@@ -48,9 +48,12 @@ npm run preview
 
 ## Publicación
 
-`.github/workflows/deploy.yml` publica el juego en GitHub Pages cada vez que cambia la rama `main`: corre las pruebas, construye el proyecto y sube `dist`. Si una prueba falla, no publica nada. Solo hay que activarlo una vez en GitHub, en **Settings → Pages → Source → GitHub Actions**.
+El proyecto está listo para los dos sitios, y ninguno necesita claves:
 
-La dirección queda `https://santiagobecerrav.github.io/NAVE_A_LA_DERIVA_DEMO/`. Si cambia, hay que cambiarla también en las etiquetas `og:` de `index.html`, que son la tarjeta que muestra LinkedIn. La imagen de esa tarjeta es `public/preview.jpg`.
+- **[Vercel](https://vercel.com):** al importar el repositorio detecta Vite solo. Después publica el juego cada vez que cambia la rama `main`. El repositorio puede ser privado.
+- **GitHub Pages:** necesita un repositorio público y activarlo en **Settings → Pages → Source → GitHub Actions**. Se publica a mano desde la pestaña **Actions**, con `.github/workflows/deploy.yml`, que antes corre las pruebas.
+
+`vite.config.js` pone la dirección correcta en las etiquetas `og:` de `index.html`, que son la tarjeta que muestra LinkedIn. La imagen de esa tarjeta es `public/preview.jpg`.
 
 ## Audios de ElevenLabs
 

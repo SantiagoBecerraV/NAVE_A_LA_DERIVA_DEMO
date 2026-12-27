@@ -27,7 +27,7 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: var(--hull-deep);
+  background: var(--night);
   color: var(--enamel);
   font: 400 1rem/1.5 Bahnschrift, 'DIN Alternate', 'Roboto Condensed', system-ui, sans-serif;
 }
@@ -48,6 +48,12 @@ dd {
 #scene {
   display: block;
   background: var(--night);
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.has-space #scene {
+  opacity: 1;
 }
 
 /* Shared parts */
@@ -333,6 +339,14 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   transform: scale(0.98);
 }
 
+/* While the game loads, the color fills the button from the left. */
+:is(#new-game, #begin):disabled {
+  background: linear-gradient(100deg, rgb(122 74 224 / 88%), rgb(48 104 220 / 88%)) 0 0 / calc(var(--loaded, 0) * 100%) 100% no-repeat, rgb(7 10 32 / 60%);
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+}
+
 :is(#cover, #setup) button.quiet {
   border-color: rgb(150 175 255 / 40%);
   background: rgb(7 10 32 / 45%);
@@ -403,6 +417,11 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
 @media (prefers-reduced-motion: no-preference) {
   #cover h1 {
     animation: float 9s ease-in-out infinite alternate;
+  }
+
+  /* Everything starts to move when the game is ready. */
+  #cover:has(#new-game:disabled) h1 {
+    animation-play-state: paused;
   }
 }
 
@@ -477,9 +496,8 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   padding: 1.1rem 1.3rem 1.9rem;
   border: 1px solid rgb(150 175 255 / 32%);
   border-radius: 1rem;
-  background: rgb(7 10 32 / 62%);
+  background: rgb(7 10 32 / 74%);
   color: #c9d2f5;
-  backdrop-filter: blur(10px);
   cursor: pointer;
 }
 

@@ -1,10 +1,9 @@
-# Tests, builds and publishes the game on GitHub Pages each time that "main" changes.
+# Tests, builds and publishes the game on GitHub Pages. It only starts by hand, in the tab "Actions", because Pages needs
+# a public repository and somebody has to turn it on first.
 # From https://vite.dev/guide/static-deploy, with the tests before the build.
 name: Deploy
 
 on:
-  push:
-    branches: ['main']
   workflow_dispatch:
 
 permissions:

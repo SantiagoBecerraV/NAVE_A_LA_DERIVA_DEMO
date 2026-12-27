@@ -7,7 +7,9 @@ export function makeTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  draw(canvas.getContext('2d'), width, height);
+  // The browser keeps the drawing in the memory of the computer. If it is in the one of the graphics card, sending it to
+  // the game stops the page for seconds.
+  draw(canvas.getContext('2d', { willReadFrequently: true }), width, height);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;

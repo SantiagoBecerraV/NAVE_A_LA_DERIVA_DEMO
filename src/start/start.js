@@ -2,6 +2,7 @@ import { createSolarSystem } from './solarSystem.js';
 import { ADRIFT, COVER, DURATION, EVENTS, getMoment, SETUP } from './storyTimeline.js';
 
 const GLIDE = 2.6; // seconds that the camera takes to go from one screen to the next one
+const WAKE = 2; // seconds
 const VIEWS = { cover: COVER, setup: SETUP };
 
 // What the player sees before the ship: the cover, the screen to choose the difficulty, and the story. The three
@@ -15,7 +16,8 @@ export function createStart({ sound, earthPictures, isStill }) {
   let hasBegun = false;
   let isDone = false;
   let time = 0; // of the story
-  let clock = 0; // of the space. It has short steps, so nothing jumps after a slow frame.
+  let clock = 0; // of the space
+  let speed = 0; // of that clock, from 0 to 1, so the space starts to move softly
   let from = COVER;
   let to = COVER;
   let glide = 1; // from 0 to 1, between the two views
@@ -62,7 +64,8 @@ export function createStart({ sound, earthPictures, isStill }) {
       for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
       from = getView();
       to = VIEWS[name];
-      glide = isStill() ? 1 : 0;
+      // After a restart, the page starts in this screen.
+      glide = isStill() || clock === 0 ? 1 : 0;
     },
     // The game calls it also after a pause.
     play() {
@@ -97,7 +100,8 @@ export function createStart({ sound, earthPictures, isStill }) {
     },
     // Draws one image. "seconds" is the time since the last one.
     draw(renderer, seconds) {
-      clock += seconds;
+      speed = Math.min(1, speed + seconds / WAKE);
+      clock += seconds * speed;
       if (!hasBegun) {
         glide = Math.min(1, glide + seconds / GLIDE);
         const drift = isStill() ? 0 : clock;

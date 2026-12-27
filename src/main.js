@@ -29,7 +29,7 @@ import { createShip, HALL } from './world/ship.js';
 const REFILL_SECONDS = 4; // of steam in the airlock
 const SILENCE = { loudness: 0, heat: 0 };
 const EXPOSURE = 1.15;
-const PIXELS_PER_FRAME = 500000; // of the images that go to the graphics card while the cover is on the screen
+const PIXELS_PER_FRAME = 4000000; // of the images that go to the graphics card
 
 const canvas = document.querySelector('#scene');
 const menu = document.querySelector('#menu');
@@ -58,6 +58,20 @@ const theEnd = document.querySelector('#the-end');
 // In every menu, because only one of them is visible.
 function showMessage(text) {
   for (const message of messages) message.textContent = text;
+}
+
+let loaded = 0; // from 0 to 1
+let isReady = false; // the ship is complete
+
+// Ends one part of the loading and shows it in the button that waits. The space stays still until the end, because its
+// movement would be slow while the computer works.
+async function finishPart(size) {
+  loaded += size;
+  for (const button of [newGameButton, beginButton]) {
+    button.style.setProperty('--loaded', loaded);
+    button.textContent = `Cargando ${Math.round(loaded * 100)} %`;
+  }
+  await nextFrame();
 }
 
 function createRenderer() {
@@ -107,7 +121,10 @@ function resize() {
   camera.updateProjectionMatrix();
   start.resize(camera.aspect);
 }
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => {
+  resize();
+  if (!isReady) start.draw(renderer, 0);
+});
 resize();
 
 const savedDifficulty = localStorage.getItem('difficulty');
@@ -128,25 +145,19 @@ if (reason) showSetup(reason === 'new');
 start.compile(renderer);
 await waitForMaterials(renderer);
 start.paint(renderer);
-// Lets the space move between two parts of the work.
-let lastDraw = performance.now();
-async function moveSpace() {
-  await nextFrame();
-  const now = performance.now();
-  start.draw(renderer, (now - lastDraw) / 1000);
-  lastDraw = now;
-}
-await moveSpace();
-await moveSpace();
+start.draw(renderer, 0);
+document.body.classList.add('has-space');
+await finishPart(0.1);
+await finishPart(0.05);
 
 // Something for the metal to reflect
 const environment = new THREE.PMREMGenerator(renderer);
 scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.1;
 environment.dispose();
-await moveSpace();
+await finishPart(0.05);
 
-const ship = await createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)), sound.play, moveSpace);
+const ship = await createShip(scene, LEVELS.map(({ puzzles }) => puzzles.map(({ title }) => title)), sound.play, () => finishPart(0.04));
 // Every level but the first one starts in the airlock before it.
 const place = level === 0 ? START_POSITION : { x: 0, z: ship.airlocks[level - 1].middleZ };
 const player = createPlayer(camera, canvas, place, ship.colliders, sound.play);
@@ -209,37 +220,44 @@ overview.position.set(0, 30, -66);
 overview.lookAt(0, 0, -66);
 
 // Prepares every room and draws it once, from above. The graphics card receives them now, so the game does not stop
-// for a moment when the level changes. The space moves between two parts.
+// for a moment when the level changes.
 async function prepare() {
-  const forEachRoom = async (action) => {
+  const forEachRoom = async (size, action) => {
     for (const index of ship.rooms.keys()) {
       ship.showRoom(index);
       finale.group.visible = index === HALL;
       renderer.shadowMap.needsUpdate = true;
       action(renderer, scene, overview);
-      await nextFrame();
+      await finishPart(size / ship.rooms.length);
     }
   };
   finale.showAll();
-  await forEachRoom(compileVisible);
+  await forEachRoom(0.03, compileVisible);
   await waitForMaterials(renderer);
+  const textures = getTextures(scene);
+  const countPixels = ({ image }) => image.width * image.height;
+  const total = textures.reduce((sum, texture) => sum + countPixels(texture), 0);
   let pixels = 0;
-  for (const texture of getTextures(scene)) {
+  for (const texture of textures) {
     renderer.initTexture(texture);
-    pixels += texture.image.width * texture.image.height;
+    pixels += countPixels(texture);
     if (pixels < PIXELS_PER_FRAME) continue;
+    await finishPart((0.23 * pixels) / total);
     pixels = 0;
-    await nextFrame();
   }
-  await forEachRoom(() => {
+  await forEachRoom(0.1, () => {
     renderer.render(scene, overview);
     // The screen shows the last thing of each frame. Without this, the player would see the room for a moment.
     start.draw(renderer, 0);
   });
   finale.group.visible = false;
   enterLevel();
+  newGameButton.disabled = false;
+  newGameButton.textContent = 'Nuevo juego';
+  continueButton.hidden = level === 0;
   beginButton.disabled = false;
   beginButton.textContent = 'Comenzar';
+  isReady = true;
 }
 
 function showSign(title, text) {
@@ -364,7 +382,6 @@ newGameButton.addEventListener('click', () => {
   history.replaceState(null, '', '?nivel=1');
   reload('new');
 });
-continueButton.hidden = level === 0;
 continueButton.textContent = `Continuar en el nivel ${level + 1}`;
 continueButton.addEventListener('click', () => showSetup(false));
 document.querySelector('#back').addEventListener('click', () => {
@@ -625,6 +642,7 @@ renderer.setAnimationLoop((time) => {
   // At most one second, for example after the tab was hidden.
   const elapsed = Math.min(Math.max(time - lastTime, 0) / 1000, 1);
   lastTime = time;
+  if (!isReady) return;
   if (!ending.open) update(elapsed);
   if (!start.isDone()) {
     start.draw(renderer, elapsed);
@@ -636,6 +654,4 @@ renderer.setAnimationLoop((time) => {
   }
   draw(time / 1000);
 });
-newGameButton.disabled = false;
-newGameButton.textContent = 'Nuevo juego';
 prepare();
